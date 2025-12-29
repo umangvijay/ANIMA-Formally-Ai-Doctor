@@ -1,0 +1,46 @@
+# AI Doctor Configuration
+api:
+  huggingface_token: "YOUR_HF_API_TOKEN"  # Get from https://huggingface.co/settings/tokens
+  gemini_api_key: "YOUR_GEMINI_API_KEY"   # Get from https://makersuite.google.com/app/apikey
+
+models:
+  llm:
+    model_id: "epfl-llm/meditron-70b"
+    quantized: false
+    max_length: 4096
+    temperature: 0.6
+  
+  vision:
+    xray_model: "microsoft/resnet-50"
+    skin_model: "google/vit-base-patch16-224"
+    use_api: true  # Use HF API instead of local
+  
+  gemini:
+    model: "gemini-2.5-flash"
+    max_tokens: 4096
+
+database:
+  type: "chromadb"
+  persist_directory: "./patient_db"
+  collection_name: "patient_history"
+
+safety:
+  emergency_keywords:
+    - "chest pain"
+    - "can't breathe"
+    - "unconscious"
+    - "severe bleeding"
+    - "stroke symptoms"
+  
+  disclaimer: |
+    IMPORTANT MEDICAL DISCLAIMER:
+    This AI assistant is for informational purposes only.
+    It is NOT a substitute for professional medical advice.
+    Always consult a qualified healthcare provider for medical decisions.
+    If you have a medical emergency, call emergency services immediately.
+
+learning:
+  enable_dpo: true
+  feedback_threshold: 100  # Min feedback before retraining
+  expert_review: false
+  checkpoint_dir: "./checkpoints"
