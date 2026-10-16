@@ -13,14 +13,19 @@ to see a professional.
 
 ### Theme packs (3D)
 
-The public site ships with three complete, switchable identities (dock, bottom-left). Each is a full token
-remap **plus** a live WebGL scene (React Three Fiber, lazy-loaded, procedural — no model downloads):
+The public site ships with two complete, switchable identities (dock, bottom-left), each with distinct
+day and night palettes. Every scene is live WebGL (React Three Fiber, lazy-loaded, fully procedural —
+no model downloads) and honors drag-to-rotate.
 
-| Pack | Look | Scene |
-|---|---|---|
-| **Body Orrery** (default) | warm observatory, evergreen/amber | six organ bodies orbiting a vitals core; scroll orbits the camera |
-| **Deep Scan** | monochrome MRI console, bone-on-black | wireframe CT volume, sweeping scan ring, one amber region-of-interest |
-| **Vitalis Garden** | bioluminescent cellular field | breathing luminous body, 220 drifting cells, spore particles |
+| Pack | Night | Day | Scene |
+|---|---|---|---|
+| **Deep Scan** (default) | radiology PACS console — bone wireframes on black | a printed film on a light-box — ink slices on bone paper | the body as data: a 42-slice scan volume, a sweeping gantry ring with a live slice counter, a suspended specimen with organ markers, and one amber region-of-interest (click it to focus; control sweep speed 0.5×/1×/2×) |
+| **Vitalis Garden** | night pond — bioluminescent cells drifting around a breathing "Ojas" body | morning pond — deeper greens on mint paper | 220 living cells, soft spores, organic calm |
+
+**What Deep Scan represents:** the product's own philosophy rendered — the body treated as data and
+sliced into verifiable layers (the deterministic extractor), a scan ring that never stops (the
+self-healing/evolving loops), a particle cloud that is the 8,000+-chunk knowledge index, and a single
+amber flag: the abnormal value surfaced for review. Monochrome by design — only signals get color.
 
 Graceful degradation: WebGL missing or `prefers-reduced-motion` → the original 2D vital sky map; scenes are
 code-split so three.js (~267 KB gzip) only loads when a scene can actually run.

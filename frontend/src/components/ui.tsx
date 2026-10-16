@@ -302,7 +302,7 @@ export function Reveal({
 }: {
   children: ReactNode
   delay?: number
-  variant?: "up" | "left" | "right" | "zoom"
+  variant?: "up" | "left" | "right" | "zoom" | "blur"
   as?: any
   className?: string
   style?: React.CSSProperties

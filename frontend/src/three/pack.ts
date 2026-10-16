@@ -2,11 +2,10 @@
    (styles.css [data-pack] blocks) + a 3D hero scene (SceneCanvas). */
 import { useEffect, useState } from "react"
 
-export type PackId = "orrery" | "deepscan" | "garden"
+export type PackId = "deepscan" | "garden"
 
 export const PACKS: { id: PackId; name: string; blurb: string; hue: string }[] = [
-  { id: "orrery", name: "Body Orrery", blurb: "warm observatory · organs in orbit", hue: "#e8a24b" },
-  { id: "deepscan", name: "Deep Scan", blurb: "monochrome MRI console · slice by slice", hue: "#cfc9ba" },
+  { id: "deepscan", name: "Deep Scan", blurb: "monochrome MRI console · the body as data", hue: "#cfc9ba" },
   { id: "garden", name: "Vitalis Garden", blurb: "bioluminescent cellular field", hue: "#2ce6b8" },
 ]
 
@@ -18,7 +17,13 @@ export function applyPack(id: PackId) {
 
 export function getPack(): PackId {
   const saved = localStorage.getItem(KEY)
-  return saved === "deepscan" || saved === "garden" || saved === "orrery" ? saved : "orrery"
+  if (saved === "garden" || saved === "deepscan") return saved
+  if (saved === "orrery") {
+    // pack removed — migrate to the new default
+    localStorage.setItem(KEY, "deepscan")
+    return "deepscan"
+  }
+  return "deepscan"
 }
 
 export function setPack(id: PackId) {

@@ -3,22 +3,25 @@ import { Canvas, useFrame } from "@react-three/fiber"
 import { Html, Instance, Instances, MeshDistortMaterial, Sparkles } from "@react-three/drei"
 import { Bloom, EffectComposer } from "@react-three/postprocessing"
 import * as THREE from "three"
-import { useSceneInput } from "./SceneCanvas"
+import { useDarkScene, useSceneInput } from "./SceneCanvas"
 
 /* Vitalis Garden — a bioluminescent cellular field: a breathing luminous
    body at the center, 220 drifting cells rising around it like plankton,
-   soft spore particles everywhere. Organic, calm, alive. */
+   soft spore particles everywhere. Organic, calm, alive. Dark theme is the
+   night pond; light theme is a morning pond — deeper greens on mint paper. */
 
 const CELLS = 220
 
 type CellSeed = { x: number; z: number; y: number; speed: number; size: number; phase: number; color: string }
 
-function CellField() {
+function CellField({ dark }: { dark: boolean }) {
   const group = useRef<THREE.Group>(null)
   const input = useSceneInput()
 
   const cells = useMemo<CellSeed[]>(() => {
-    const palette = ["#2ce6b8", "#57d9a8", "#7fd6b8", "#b8e986"]
+    const palette = dark
+      ? ["#2ce6b8", "#57d9a8", "#7fd6b8", "#b8e986"]
+      : ["#0e6b52", "#149a76", "#2fae88", "#6fae4e"]
     return Array.from({ length: CELLS }, () => {
       const r = 1.7 + Math.random() * 3.1
       const a = Math.random() * Math.PI * 2
@@ -32,7 +35,7 @@ function CellField() {
         color: palette[Math.floor(Math.random() * palette.length)],
       }
     })
-  }, [])
+  }, [dark])
 
   const refs = useRef<(THREE.Mesh | null)[]>([])
 
@@ -73,6 +76,7 @@ function CellField() {
 
 function Garden() {
   const body = useRef<THREE.Mesh>(null)
+  const dark = useDarkScene()
   useFrame(({ clock }, delta) => {
     const m = body.current
     if (!m) return
@@ -85,27 +89,27 @@ function Garden() {
   return (
     <>
       <ambientLight intensity={0.32} />
-      <pointLight position={[0, 0, 0]} color="#2ce6b8" intensity={18} distance={12} decay={2} />
+      <pointLight position={[0, 0, 0]} color={dark ? "#2ce6b8" : "#0e6b52"} intensity={dark ? 18 : 10} distance={12} decay={2} />
       <mesh ref={body}>
         <sphereGeometry args={[1.02, 64, 64]} />
         <MeshDistortMaterial
-          color="#0f3d33"
-          emissive="#2ce6b8"
-          emissiveIntensity={0.5}
+          color={dark ? "#0f3d33" : "#bfe3d2"}
+          emissive={dark ? "#2ce6b8" : "#0e6b52"}
+          emissiveIntensity={dark ? 0.5 : 0.3}
           distort={0.42}
           speed={1.1}
           roughness={0.25}
           metalness={0.08}
         />
       </mesh>
-      <CellField />
-      <Sparkles count={200} scale={[10, 5.5, 10]} size={2.2} speed={0.3} color="#8fe6c8" opacity={0.55} />
-      <Sparkles count={50} scale={[7, 4, 7]} size={3} speed={0.2} color="#b8e986" opacity={0.4} />
+      <CellField dark={dark} />
+      <Sparkles count={dark ? 200 : 120} scale={[10, 5.5, 10]} size={2.2} speed={0.3} color={dark ? "#8fe6c8" : "#0e6b52"} opacity={dark ? 0.55 : 0.3} />
+      <Sparkles count={dark ? 50 : 30} scale={[7, 4, 7]} size={3} speed={0.2} color="#b8e986" opacity={dark ? 0.4 : 0.25} />
       <Html position={[0, 1.75, 0]} center distanceFactor={11} style={{ pointerEvents: "none" }}>
         <span className="scene-tag">OJAS · VITAL ESSENCE</span>
       </Html>
       <EffectComposer>
-        <Bloom intensity={0.6} luminanceThreshold={0.2} luminanceSmoothing={0.3} mipmapBlur />
+        <Bloom intensity={dark ? 0.6 : 0.2} luminanceThreshold={dark ? 0.2 : 0.55} luminanceSmoothing={0.3} mipmapBlur />
       </EffectComposer>
     </>
   )
