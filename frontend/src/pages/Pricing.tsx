@@ -13,13 +13,47 @@ export default function Pricing() {
   const [plans, setPlans] = useState<Plan[]>([])
   const [annual, setAnnual] = useState(false)
   const [currency, setCurrency] = useState<Currency>("USD")
+  const [billing, setBilling] = useState<{ configured: boolean; names: string[] }>({ configured: false, names: [] })
+  const [billingNote, setBillingNote] = useState("")
 
   useEffect(() => {
     fetch("/api/content/pricing")
       .then((r) => r.json())
       .then((d) => setPlans(d.meta || []))
       .catch(() => {})
+    // billing catalog (requires auth; silently ignored for visitors)
+    fetch("/api/billing/plans", { headers: { Authorization: `Bearer ${localStorage.getItem("vl_at") || ""}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return
+        setBilling({
+          configured: !!d.configured,
+          names: (d.plans || []).filter((p: any) => p.checkout).map((p: any) => String(p.name).toLowerCase()),
+        })
+      })
+      .catch(() => {})
   }, [])
+
+  async function upgrade(name: string) {
+    setBillingNote("")
+    try {
+      const r = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("vl_at") || ""}` },
+        body: JSON.stringify({ plan: name.toLowerCase() }),
+      })
+      const d = await r.json()
+      if (d?.url) { window.location.href = d.url; return }
+      if (d?.error === "billing_not_configured") {
+        setBillingNote("Payments are not configured on this deployment yet — you're on the free plan with full Tier 3 access.")
+        setTimeout(() => setBillingNote(""), 6000)
+      }
+    } catch { /* keep default */ }
+  }
+
+  function isStripe(name: string): boolean {
+    return billing.configured && billing.names.includes(name.toLowerCase())
+  }
 
   function priceOf(p: Plan): string {
     if (p.price === 0) return "Free"
@@ -83,9 +117,15 @@ export default function Pricing() {
                   <ul>
                     {p.features.map((f) => <li key={f}>{f}</li>)}
                   </ul>
-                  <Link to={p.price === 0 ? "/signup" : p.plan === "Clinic" ? "/contact" : "/signup"} className={`btn ${p.highlight ? "primary" : "outline"}`} style={{ width: "100%" }}>
-                    {p.cta}
-                  </Link>
+                  {p.price === 0 || !isStripe(p.plan) ? (
+                    <Link to={p.price === 0 ? "/signup" : p.plan === "Clinic" ? "/contact" : "/signup"} className={`btn ${p.highlight ? "primary" : "outline"}`} style={{ width: "100%" }}>
+                      {p.cta}
+                    </Link>
+                  ) : (
+                    <button className={`btn ${p.highlight ? "primary" : "outline"}`} style={{ width: "100%" }} onClick={() => upgrade(p.plan)}>
+                      Upgrade with card
+                    </button>
+                  )}
                 </div>
               </TiltCard>
             </Reveal>
@@ -93,6 +133,9 @@ export default function Pricing() {
         </div>
         {plans.length === 0 && (
           <div className="wrap center muted">Loading plans from the content API…</div>
+        )}
+        {billingNote && (
+          <div className="wrap center mt-2"><span className="badge amber">{billingNote}</span></div>
         )}
       </section>
 

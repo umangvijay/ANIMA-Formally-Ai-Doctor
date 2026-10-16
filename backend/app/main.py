@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import routes_auth, routes_chat, routes_demo, routes_misc, routes_reports
+from app.api import routes_auth, routes_chat, routes_demo, routes_enterprise, routes_misc, routes_reports
 from app.core.config import get_settings
 from app.core.errors import ApiError, RateLimitError, api_error_handler, unhandled_error_handler
 from app.core.logging import logger, setup_logging
@@ -50,6 +50,10 @@ async def lifespan(app: FastAPI):
         from app.services.learning.self_evolve import EvolverThread
 
         EvolverThread().start()
+
+        from app.services.learning.scheduler import SchedulerThread
+
+        SchedulerThread().start()
     else:
         logger.info("background loops disabled on this instance (RUN_BACKGROUND_LOOPS=false)")
 
@@ -122,15 +126,23 @@ def create_app() -> FastAPI:
             request.state.remaining = remaining
         return await call_next(request)
 
-    # request id
+    # request id + metrics
+    import time as _time
     import uuid
 
     @app.middleware("http")
     async def request_id(request: Request, call_next):
         rid = uuid.uuid4().hex[:12]
         request.state.request_id = rid
+        t0 = _time.perf_counter()
         response = await call_next(request)
         response.headers["X-Request-ID"] = rid
+        try:
+            from app.services.metrics import observe
+
+            observe(request.method, request.url.path, response.status_code, _time.perf_counter() - t0)
+        except Exception:
+            pass
         return response
 
     app.add_exception_handler(ApiError, api_error_handler)
@@ -147,6 +159,15 @@ def create_app() -> FastAPI:
     app.include_router(routes_misc.public_router)
     app.include_router(routes_misc.admin_router)
     app.include_router(routes_demo.router)
+    app.include_router(routes_enterprise.router)
+
+    @app.get("/metrics", include_in_schema=False)
+    def metrics():
+        from app.services.metrics import render
+
+        from fastapi import Response
+
+        return Response(render(), media_type="text/plain; version=0.0.4")
 
     @app.get("/api/health")
     def health():

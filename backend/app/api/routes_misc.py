@@ -99,6 +99,19 @@ def evolve_now(user: User = Depends(get_current_user)):
     return run_evolution()
 
 
+@knowledge_router.get("/lookup")
+def knowledge_lookup(q: str, db: Session = Depends(get_db)):
+    """Public, read-only topical lookup (top-3 grounded snippets) — powers the
+    3D hero's organ knowledge cards. Globally rate-limited by middleware."""
+    query = (q or "").strip()[:80]
+    if len(query) < 2:
+        raise ApiError(422, "bad_query", "Query too short")
+    from app.services.rag.retriever import retrieve
+
+    res = retrieve(query, 3, None, kinds=["knowledge", "web"])
+    return {"query": query, "snippets": [e.as_dict() for e in res.evidence[:3]]}
+
+
 @knowledge_router.get("/emerging")
 def emerging_topics(db: Session = Depends(get_db)):
     rows = db.query(EmergingTopic).order_by(EmergingTopic.first_seen.desc()).limit(25).all()

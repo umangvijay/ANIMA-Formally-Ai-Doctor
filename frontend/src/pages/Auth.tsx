@@ -1,7 +1,25 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Aurora, Icon, Logo } from "../components/ui"
 import { auth } from "../lib/api"
+
+/* SSO return: the backend redirects back with a base64 token pair in the
+   fragment (#oidc=...). Parse it once and sign the user in. */
+function consumeOidcReturn() {
+  const hash = window.location.hash
+  if (hash.startsWith("#oidc=")) {
+    try {
+      const payload = JSON.parse(atob(decodeURIComponent(hash.slice(6))))
+      localStorage.setItem("vl_at", payload.access_token)
+      localStorage.setItem("vl_rt", payload.refresh_token)
+      localStorage.setItem("vl_user", JSON.stringify(payload.user))
+      window.location.hash = ""
+      window.location.href = "/app/chat"
+    } catch { /* ignore malformed return */ }
+  } else if (hash.startsWith("#oidc_error=")) {
+    window.location.hash = ""
+  }
+}
 
 export default function Auth({ mode }: { mode: "signin" | "signup" }) {
   const nav = useNavigate()
@@ -10,6 +28,17 @@ export default function Auth({ mode }: { mode: "signin" | "signup" }) {
   const [error, setError] = useState("")
   const [msg, setMsg] = useState("")
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => { consumeOidcReturn() }, [])
+
+  async function startSso() {
+    try {
+      const r = await fetch("/api/auth/oidc/login")
+      const d = await r.json()
+      if (d?.url) window.location.href = d.url
+      else setError("SSO is not configured on this deployment.")
+    } catch { setError("SSO is not available right now.") }
+  }
 
   function switchTab(next: "signin" | "signup") {
     setTab(next)
@@ -120,10 +149,16 @@ export default function Auth({ mode }: { mode: "signin" | "signup" }) {
             </div>
             {error && <p className="form-error">{error}</p>}
             {msg && <p className="form-ok">{msg}</p>}
-            <button className="btn primary large" style={{ width: "100%" }} disabled={busy}>
-              {busy ? "…" : tab === "signin" ? "Sign in" : "Create free account"}
-            </button>
-          </form>
+          <button className="btn primary large" style={{ width: "100%" }} disabled={busy}>
+            {busy ? "…" : tab === "signin" ? "Sign in" : "Create free account"}
+          </button>
+        </form>
+
+        <div className="row" style={{ justifyContent: "center", marginTop: 12 }}>
+          <button className="btn ghost small" onClick={startSso} title="Single sign-on (OIDC)">
+            <Icon name="lock" size={13} /> Continue with SSO
+          </button>
+        </div>
 
           {tab === "signup" && (
             <p className="small mt-2">

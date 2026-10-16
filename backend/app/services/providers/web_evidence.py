@@ -176,7 +176,47 @@ class WebEvidence:
             return  # never cache empty results — transient failures should retry
         self._cache[key] = (time.time(), items)
 
+    def trials_search(self, query: str = "new drug approval", max_items: int = 5) -> list[EvidenceItem]:
+        """ClinicalTrials.gov API v2 (no key) — recent studies for a query.
+        Feeds the medicines/surgery-techniques watcher in the self-evolve loop."""
+        cache_key = f"trials:{query}:{max_items}"
+        cached = self._cache_get(cache_key)
+        if cached is not None:
+            return cached
+        items: list[EvidenceItem] = []
+        try:
+            import httpx
+
+            resp = httpx.get(
+                "https://clinicaltrials.gov/api/v2/studies",
+                params={
+                    "query.term": query,
+                    "filter.advanced": "AREA[StartDate]RANGE[2024-01-01,MAX]",
+                    "pageSize": max(3, min(10, max_items)),
+                    "fields": "protocolSection.identificationModule,protocolSection.statusModule,protocolSection.briefSummary",
+                    "sort": "StartDate:desc",
+                },
+                timeout=15,
+            )
+            studies = (resp.json() or {}).get("studies", [])
+            for st in studies:
+                ident = (st.get("protocolSection") or {}).get("identificationModule") or {}
+                status = ((st.get("protocolSection") or {}).get("statusModule") or {}).get("overallStatus", "")
+                summary = (st.get("protocolSection") or {}).get("briefSummary") or ""
+                nct = ident.get("nctId", "")
+                items.append(EvidenceItem(
+                    title=f"{ident.get('briefTitle', 'Trial')[:120]} ({status})",
+                    url=f"https://clinicaltrials.gov/study/{nct}" if nct else "https://clinicaltrials.gov",
+                    source="trial", kind="trial",
+                    summary=_strip_html(summary)[:400],
+                ))
+        except Exception as e:
+            logger.debug("clinicaltrials fetch failed: %s", e)
+        self._cache_put(cache_key, items)
+        return items
+
     def status(self) -> dict:
+
         return {
             "service": "web_evidence",
             "last_fetch_ts": self.last_fetch_ts,

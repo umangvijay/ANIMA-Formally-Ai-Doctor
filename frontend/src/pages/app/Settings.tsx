@@ -110,6 +110,16 @@ export function Settings() {
         </div>
 
         <div className="card" style={{ gridColumn: "1 / -1" }}>
+          <h3 className="serif" style={{ marginTop: 0 }}>Family profiles</h3>
+          <p className="muted small" style={{ margin: "4px 0 12px" }}>
+            Ask about a child, parent or partner by switching the active profile — age, sex and
+            conditions travel with every question so answers fit the right person. Profiles are stored
+            on this device only.
+          </p>
+          <FamilyProfiles />
+        </div>
+
+        <div className="card" style={{ gridColumn: "1 / -1" }}>
           <h3 className="serif" style={{ marginTop: 0 }}>How this account is protected</h3>
           <div className="grid cols-4 mt-1">
             {[
@@ -131,3 +141,84 @@ export function Settings() {
 }
 
 export default Settings
+
+type FamilyProfile = { id: string; name: string; age: string; sex: string; conditions: string }
+
+function loadProfiles(): { list: FamilyProfile[]; activeId: string | null } {
+  try {
+    return JSON.parse(localStorage.getItem("vl_family") || "") ?? { list: [], activeId: null }
+  } catch {
+    return { list: [], activeId: null }
+  }
+}
+
+function saveProfiles(data: { list: FamilyProfile[]; activeId: string | null }) {
+  localStorage.setItem("vl_family", JSON.stringify(data))
+  window.dispatchEvent(new CustomEvent("vl-family-change"))
+}
+
+function FamilyProfiles() {
+  const [data, setData] = useState(loadProfiles)
+  const [draft, setDraft] = useState<FamilyProfile>({ id: "", name: "", age: "", sex: "", conditions: "" })
+
+  function activate(id: string | null) {
+    const next = { ...data, activeId: id }
+    setData(next)
+    saveProfiles(next)
+  }
+
+  function add() {
+    if (!draft.name.trim()) return
+    const p = { ...draft, id: Math.random().toString(36).slice(2, 10) }
+    const next = { list: [...data.list, p], activeId: p.id }
+    setData(next)
+    saveProfiles(next)
+    setDraft({ id: "", name: "", age: "", sex: "", conditions: "" })
+  }
+
+  function remove(id: string) {
+    const list = data.list.filter((p) => p.id !== id)
+    const next = { list, activeId: data.activeId === id ? null : data.activeId }
+    setData(next)
+    saveProfiles(next)
+  }
+
+  const active = data.list.find((p) => p.id === data.activeId)
+  return (
+    <div>
+      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+        <button className={`chip ${data.activeId === null ? "on" : ""}`} onClick={() => activate(null)}>
+          Me (default)
+        </button>
+        {data.list.map((p) => (
+          <span key={p.id} className={`chip ${data.activeId === p.id ? "on" : ""}`} style={{ display: "inline-flex", gap: 8 }}>
+            <button style={{ all: "unset", cursor: "pointer" }} onClick={() => activate(p.id)}>
+              {p.name}{p.age ? `, ${p.age}` : ""}
+            </button>
+            <button style={{ all: "unset", cursor: "pointer", color: "var(--clay)" }} onClick={() => remove(p.id)} aria-label={`Remove ${p.name}`}>×</button>
+          </span>
+        ))}
+      </div>
+      {active && (
+        <p className="small mt-1">
+          Active: <b>{active.name}</b>{active.conditions ? ` · ${active.conditions}` : ""} — every chat answer now considers this profile.
+        </p>
+      )}
+      <div className="row mt-2" style={{ alignItems: "flex-end" }}>
+        <div className="field" style={{ marginBottom: 0, maxWidth: 160 }}>
+          <label>Name</label>
+          <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Amma" />
+        </div>
+        <div className="field" style={{ marginBottom: 0, maxWidth: 90 }}>
+          <label>Age</label>
+          <input value={draft.age} onChange={(e) => setDraft({ ...draft, age: e.target.value })} placeholder="68" />
+        </div>
+        <div className="field" style={{ marginBottom: 0, maxWidth: 200 }}>
+          <label>Conditions (optional)</label>
+          <input value={draft.conditions} onChange={(e) => setDraft({ ...draft, conditions: e.target.value })} placeholder="diabetes, BP" />
+        </div>
+        <button className="btn primary small" onClick={add} disabled={!draft.name.trim()}>+ Add profile</button>
+      </div>
+    </div>
+  )
+}

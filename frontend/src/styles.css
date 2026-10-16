@@ -1401,6 +1401,38 @@ footer.site {
    remap every token; these blocks come last so they win the cascade.
    ======================================================================== */
 
+/* ---- organ knowledge card (3D scene → index) ---- */
+.organ-card {
+  position: absolute; right: 26px; bottom: 130px; z-index: 3;
+  width: 340px; max-width: calc(100vw - 40px);
+  padding: 14px 16px; border-radius: 16px;
+  animation: riseIn 0.35s ease both;
+}
+@media (max-width: 900px) { .organ-card { right: 14px; bottom: 150px; } }
+
+/* ---- DICOM-style scan panel (Reports) ---- */
+.scan-panel {
+  position: relative;
+  border: 1px solid var(--glass-border);
+  padding-top: 40px;
+  overflow: hidden;
+}
+.scan-hud {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 9px 16px;
+  font-family: var(--mono); font-size: 0.58rem; font-weight: 600;
+  letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-faint);
+  background: linear-gradient(180deg, var(--pine-tint), transparent);
+  border-bottom: 1px solid var(--hairline);
+}
+.scan-panel::before, .scan-panel::after {
+  content: ""; position: absolute; width: 18px; height: 18px;
+  border: 2px solid var(--amber-ink); opacity: 0.55; pointer-events: none;
+}
+.scan-panel::before { top: 34px; left: 10px; border-right: none; border-bottom: none; }
+.scan-panel::after { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+
 /* ---- Cmd+K palette ---- */
 .cmdk-overlay {
   position: fixed; inset: 0; z-index: 400;

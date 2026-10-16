@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { CountUp, Icon, Reveal, TiltCard, TriageBadge, Aurora, VitalSkyMap, VitalTrace } from "../components/ui"
 import { md } from "../lib/hooks"
+import { t, useLang } from "../lib/i18n"
 import { usePack } from "../three/pack"
 import { SceneCanvas, sweepStore, usePrefersReducedMotion, useWebGlOk, type SweepSpeed } from "../three/SceneCanvas"
 
@@ -25,6 +26,25 @@ export default function Home() {
   const reduced = usePrefersReducedMotion()
   const sceneOn = webgl === true && !reduced
   const [hudLeft, hudRight] = sceneOn ? HUD[pack] ?? HUD.deepscan : HUD_FALLBACK
+  useLang()
+  const [organ, setOrgan] = useState<{ name: string; loading: boolean; snippets: any[] } | null>(null)
+
+  useEffect(() => {
+    let dead = false
+    let last = 0
+    const onOrgan = (e: Event) => {
+      const name = String((e as CustomEvent).detail || "")
+      if (Date.now() - last < 700) return
+      last = Date.now()
+      setOrgan({ name, loading: true, snippets: [] })
+      fetch(`/api/knowledge/lookup?q=${encodeURIComponent(name)}`)
+        .then((r) => r.json())
+        .then((d) => { if (!dead) setOrgan({ name, loading: false, snippets: d.snippets || [] }) })
+        .catch(() => { if (!dead) setOrgan({ name, loading: false, snippets: [] }) })
+    }
+    window.addEventListener("vl-organ", onOrgan)
+    return () => { dead = true; window.removeEventListener("vl-organ", onOrgan) }
+  }, [])
   return (
     <>
       {/* ---------------- control-room hero ---------------- */}
@@ -41,17 +61,13 @@ export default function Home() {
         </div>
         <div className="hero-body top">
           <div className="hero-card glass-hero compact">
-            <div className="hc-eyebrow"><span className="pulse" /> Auscula Vedastra · hear what your body is saying</div>
-            <h1>Your body is talking. <em className="accent">We help you listen.</em></h1>
-            <p className="lead" style={{ fontSize: "1rem" }}>
-              Describe what you feel or upload any health report — blood work, X-ray, CT, pathology.
-              Auscula answers with <span className="hl">real AI, never canned</span> — grounded in a living
-              medical index, live evidence feeds, and your own history.
-            </p>
+            <div className="hc-eyebrow"><span className="pulse" /> {t("hero.eyebrow")}</div>
+            <h1>{t("hero.h1a")} <em className="accent">{t("hero.h1b")}</em></h1>
+            <p className="lead" style={{ fontSize: "1rem" }}>{t("hero.lead")}</p>
             <div className="hc-actions">
-              <Link to="/signup" className="btn primary">Create free account</Link>
+              <Link to="/signup" className="btn primary">{t("hero.cta1")}</Link>
               <Link to="/app/reports" className="btn outline">
-                <span className="pulse" /> Analyze a report
+                <span className="pulse" /> {t("hero.cta2")}
               </Link>
             </div>
             <div className="hc-caption">
@@ -63,6 +79,29 @@ export default function Home() {
           <span>scroll</span>
           <i />
         </div>
+        {organ && (
+          <div className="organ-card glass-strong" role="dialog" aria-label={`${organ.name} knowledge`}>
+            <div className="spread">
+              <span className="mono-label" style={{ color: "var(--amber-ink)" }}>INDEX · {organ.name}</span>
+              <button className="cmd-clear" style={{ position: "static" }} onClick={() => setOrgan(null)}>close ✕</button>
+            </div>
+            {organ.loading && <div className="small" style={{ padding: "8px 0" }}>Searching the medical index…</div>}
+            {!organ.loading && organ.snippets.length === 0 && (
+              <div className="small" style={{ padding: "8px 0" }}>No indexed snippet for this region yet.</div>
+            )}
+            {organ.snippets.map((s: any, i: number) => (
+              <div key={i} className="evidence-item">
+                <a href={s.url || undefined} target="_blank" rel="noopener noreferrer">
+                  {s.title || s.source}
+                </a>
+                <div className="meta">{String(s.summary || "").slice(0, 180)}…</div>
+              </div>
+            ))}
+            <div className="small" style={{ marginTop: 8, borderTop: "1px dashed var(--hairline)", paddingTop: 8 }}>
+              Live from the Auscula knowledge index — ask a full question in the console below.
+            </div>
+          </div>
+        )}
         <CmdConsole />
       </section>
 

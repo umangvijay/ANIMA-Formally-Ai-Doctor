@@ -57,8 +57,15 @@ def _today() -> str:
 
 
 def check_quota(db: Session, user: User, kind: str) -> tuple[bool, int, int]:
-    """Returns (allowed, used, limit) for 'chats' | 'reports'."""
-    limits = PLAN_LIMITS.get(user.plan, PLAN_LIMITS["free"])
+    """Returns (allowed, used, limit) for 'chats' | 'reports'.
+
+    Limits come from the DB (SettingKV plan_limits, admin-editable) with the
+    in-code PLAN_LIMITS as fallback."""
+    from app.services.kv import plan_limits as kv_plan_limits
+
+    kv = kv_plan_limits(db)
+    raw = kv.get(user.plan) or kv.get("free") or PLAN_LIMITS["free"]
+    limits = (raw[0], raw[1]) if isinstance(raw, (list, tuple)) else (raw.get("chats", 50), raw.get("reports", 5))
     idx = 0 if kind == "chats" else 1
     limit = limits[idx]
     day = _today()
@@ -77,6 +84,12 @@ def bump_usage(db: Session, user_id: str, kind: str) -> None:
 
 
 def plan_limits(user: User) -> dict:
-    chats, reports = PLAN_LIMITS.get(user.plan, PLAN_LIMITS["free"])
+    from app.db.database import session_scope
+    from app.services.kv import plan_limits as kv_plan_limits
+
+    with session_scope() as _db:
+        kv = kv_plan_limits(_db)
+    raw = kv.get(user.plan) or kv.get("free") or PLAN_LIMITS["free"]
+    chats, reports = (raw[0], raw[1]) if isinstance(raw, (list, tuple)) else (raw.get("chats", 50), raw.get("reports", 5))
     day = _today()
     return {"chats": chats, "reports": reports, "day": day}

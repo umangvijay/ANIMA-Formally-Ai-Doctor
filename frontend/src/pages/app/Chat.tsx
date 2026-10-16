@@ -41,6 +41,23 @@ export function Chat() {
     api<{ threads: Thread[] }>("/api/chat/threads").then((d) => setThreads(d.threads)).catch(() => {})
     const saved = localStorage.getItem("vl_profile")
     if (saved) setProfile({ ...profile, ...JSON.parse(saved) })
+    const applyFamily = () => {
+      try {
+        const fam = JSON.parse(localStorage.getItem("vl_family") || "null")
+        const member = fam?.list?.find((p: any) => p.id === fam?.activeId)
+        if (member) {
+          setProfile((p) => ({
+            ...p,
+            age: member.age || p.age,
+            sex: member.sex || p.sex,
+            conditions: member.conditions || p.conditions,
+          }))
+        }
+      } catch { /* ignore */ }
+    }
+    applyFamily()
+    window.addEventListener("vl-family-change", applyFamily)
+    return () => window.removeEventListener("vl-family-change", applyFamily)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

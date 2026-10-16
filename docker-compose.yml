@@ -1,4 +1,8 @@
-# Vitalens — production compose (TLS: put Caddy/ Traefik or a cloud LB in front)
+# Auscula — production compose (TLS: put Caddy/Traefik or a cloud LB in front)
+# Base:      docker compose up --build                      (api + web)
+# Scale:     docker compose --profile data up --build       (+ postgres + redis)
+# Monitor:   docker compose --profile observability up      (+ prometheus + grafana)
+
 services:
   api:
     build: ./backend
@@ -9,6 +13,9 @@ services:
       - RUN_BACKGROUND_LOOPS=true
       - CORS_ORIGINS=${PUBLIC_URL:-http://localhost:8080}
       - FRONTEND_URL=${PUBLIC_URL:-http://localhost:8080}
+      # activate with the data profile:
+      - DB_URL=${DB_URL:-}
+      - REDIS_URL=${REDIS_URL:-}
     volumes:
       - vitalens-data:/data/vitalens
     healthcheck:
@@ -28,5 +35,55 @@ services:
       api:
         condition: service_healthy
 
+  # ---- data profile: real scale (HA Postgres + shared rate-limit backend) ----
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["data"]
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-auscula}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-auscula_change_me}
+      - POSTGRES_DB=${POSTGRES_DB:-auscula}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-auscula}"]
+      interval: 10s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["data"]
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+
+  # ---- observability profile: Prometheus + Grafana dashboards ----
+  prometheus:
+    image: prom/prometheus:latest
+    profiles: ["observability"]
+    restart: unless-stopped
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:latest
+    profiles: ["observability"]
+    restart: unless-stopped
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_USERS_DEFAULT_THEME=dark
+    volumes:
+      - grafana:/var/lib/grafana
+      - ./monitoring/grafana-datasource.yml:/etc/grafana/provisioning/datasources/auscula.yml:ro
+
 volumes:
   vitalens-data:
+  pgdata:
+  redisdata:
+  grafana:

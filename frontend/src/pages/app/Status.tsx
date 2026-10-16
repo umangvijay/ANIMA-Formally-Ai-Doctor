@@ -34,9 +34,12 @@ export function Status() {
   const [know, setKnow] = useState<KnowledgeStatus | null>(null)
   const [health, setHealth] = useState<Health | null>(null)
   const [emerging, setEmerging] = useState<Emerging | null>(null)
+  const [evals, setEvals] = useState<{ runs: { avg_score: number; created_at: string; tier: string; cases: number }[]; delta_vs_previous: number | null } | null>(null)
   const [busy, setBusy] = useState("")
 
   async function loadAll() {
+    api<{ runs: any[]; delta_vs_previous: number | null }>("/api/admin/eval/history")
+      .then(setEvals).catch(() => {})
     const [s, k, h, e] = await Promise.all([
       api<SystemStatus>("/api/system/status").catch(() => null),
       api<KnowledgeStatus>("/api/knowledge/status").catch(() => null),
@@ -207,6 +210,27 @@ export function Status() {
           <div className="kv"><b>Encryption key</b><span className="val mono">…{sys?.encryption_key_fingerprint}</span></div>
           <p className="small mt-1">Key fingerprint lets you verify the master key without exposing it. Rotate MASTER_ENCRYPTION_KEY in .env to change it.</p>
         </div>
+
+        {evals && evals.runs.length > 0 && (
+          <div className="card glass-up" style={{ gridColumn: "1 / -1" }}>
+            <div className="spread">
+              <h3 className="serif" style={{ margin: 0 }}>AI quality trend</h3>
+              <span className={`badge ${evals.delta_vs_previous !== null && evals.delta_vs_previous >= 0 ? "sage" : "amber"}`}>
+                {evals.delta_vs_previous !== null ? `${evals.delta_vs_previous >= 0 ? "+" : ""}${evals.delta_vs_previous.toFixed(3)} vs last run` : `${evals.runs.length} runs`}
+              </span>
+            </div>
+            <div className="row mt-2" style={{ gap: 6, alignItems: "flex-end", flexWrap: "wrap" }}>
+              {[...evals.runs].reverse().slice(-24).map((r, i) => (
+                <div key={i} title={`${r.avg_score} · tier ${r.tier} · ${new Date(r.created_at).toLocaleString()}`}
+                  style={{ width: 14, height: `${Math.max(6, Math.min(64, r.avg_score * 64))}px`, background: "var(--pine)", borderRadius: 3, opacity: 0.35 + 0.65 * r.avg_score }} />
+              ))}
+            </div>
+            <p className="small mt-1" style={{ margin: 0 }}>
+              Nightly regression suite over the golden case set — triage correctness, groundedness and
+              citation discipline. This is how the self-improving loop proves it is improving.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   )

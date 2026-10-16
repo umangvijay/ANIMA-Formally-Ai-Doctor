@@ -92,6 +92,8 @@ export function Reports() {
         </div>
       </div>
 
+      <TrendSection />
+
       <div
         className={`dropzone ${dragOver ? "over" : ""}`}
         onClick={() => fileRef.current?.click()}
@@ -173,7 +175,12 @@ function AnalysisView({ data }: { data: { report: ReportSummary; analysis: Analy
   return (
     <div className="mt-3 stack">
       {analysis && (
-        <div className="card">
+        <div className="card scan-panel">
+          <div className="scan-hud" aria-hidden>
+            <span>STUDY · {report.kind.replace(/_/g, " ").toUpperCase()}</span>
+            <span>{report.filename.slice(0, 28).toUpperCase()}</span>
+            <span>{new Date(report.created_at).toISOString().slice(0, 10)}</span>
+          </div>
           <div className="spread">
             <div className="row" style={{ gap: 10 }}>
               <span className="badge pine">{analysis.kind.replace(/_/g, " ")}</span>
@@ -289,3 +296,74 @@ function AnalysisView({ data }: { data: { report: ReportSummary; analysis: Analy
 }
 
 export default Reports
+
+/* TrendSection — per-parameter time series across every uploaded report,
+   rendered as lightweight SVG line charts (no chart library). */
+type TrendSeries = { [key: string]: { date: string; value: number; status: string }[] }
+
+function TrendSection() {
+  const [series, setSeries] = useState<TrendSeries | null>(null)
+  useEffect(() => {
+    api<{ series: TrendSeries }>("/api/reports/trends").then((d) => setSeries(d.series)).catch(() => {})
+  }, [])
+  if (!series) return null
+  const multi = Object.entries(series).filter(([, pts]) => pts.length >= 2)
+  const latest = Object.entries(series).filter(([, pts]) => pts.length === 1)
+  if (!multi.length && !latest.length) return null
+  return (
+    <div className="card glass-up mt-3">
+      <h3 className="serif" style={{ marginTop: 0 }}>Your numbers over time</h3>
+      <p className="small" style={{ marginTop: -6 }}>
+        Every upload adds a point — trends are computed across your whole encrypted history.
+      </p>
+      {multi.length > 0 && (
+        <div className="grid cols-2 mt-2">
+          {multi.slice(0, 8).map(([key, pts]) => <TrendChart key={key} label={key} pts={pts} />)}
+        </div>
+      )}
+      {latest.length > 0 && (
+        <>
+          <div className="mono-label mt-2">single readings so far</div>
+          <div className="row mt-1" style={{ gap: 8 }}>
+            {latest.slice(0, 10).map(([key, pts]) => (
+              <span key={key} className="badge ghost">
+                {key.split("|")[0]} {pts[0].value}
+                {pts[0].status !== "normal" ? ` · ${pts[0].status}` : ""}
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function TrendChart({ label, pts }: { label: string; pts: { date: string; value: number; status: string }[] }) {
+  const [name, unit] = label.split("|")
+  const [w, h] = [260, 74]
+  const values = pts.map((p) => p.value)
+  const min = Math.min(...values), max = Math.max(...values)
+  const span = max - min || 1
+  const x = (i: number) => 8 + (i * (w - 16)) / Math.max(1, pts.length - 1)
+  const y = (v: number) => h - 14 - ((v - min) / span) * (h - 26)
+  const path = pts.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ")
+  const last = pts[pts.length - 1]
+  return (
+    <div className="card flat" style={{ padding: 14 }}>
+      <div className="spread">
+        <b style={{ fontSize: "0.9rem" }}>{name}</b>
+        <span className={`status-pill ${last.status}`}>{last.status}</span>
+      </div>
+      <svg viewBox={`0 0 ${w} ${h}`} style={{ width: "100%", height: h, marginTop: 6 }}>
+        <path d={path} fill="none" stroke="var(--pine)" strokeWidth="2" strokeLinecap="round" />
+        {pts.map((p, i) => (
+          <circle key={i} cx={x(i)} cy={y(p.value)} r={i === pts.length - 1 ? 3.4 : 2.2}
+            fill={i === pts.length - 1 ? "var(--amber)" : "var(--pine)"} />
+        ))}
+        <text x={6} y={h - 2} fontSize="9" fill="var(--ink-faint)" fontFamily="var(--mono)">{min}</text>
+        <text x={w - 24} y={h - 2} fontSize="9" fill="var(--ink-faint)" fontFamily="var(--mono)">{max} {unit}</text>
+      </svg>
+      <div className="small">{pts.length} readings · latest {last.value} {unit}</div>
+    </div>
+  )
+}

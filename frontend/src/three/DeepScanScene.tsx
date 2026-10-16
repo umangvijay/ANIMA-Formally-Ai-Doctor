@@ -166,6 +166,7 @@ function Specimen({ dark, focused, focusMarker, onFocusMarker }: {
             onClick={(e) => {
               e.stopPropagation()
               onFocusMarker(i)
+              window.dispatchEvent(new CustomEvent("vl-organ", { detail: m.label }))
             }}
           >
             <sphereGeometry args={[0.06, 16, 16]} />

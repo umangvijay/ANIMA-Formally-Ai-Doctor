@@ -228,7 +228,24 @@ async def analyze(query: str, history: list[dict] | None = None,
         f"PERSON'S MESSAGE:\n{query}",
         f"PERSON'S MESSAGE:\n{build_safe_user_text(query)}",
     )}]
-    gen, decision = await asyncio.to_thread(router.generate, prompts.CHAT_SYSTEM, messages, ctx)
+    # prompt-version A/B: a small bandit picks the chat system variant (cloud tiers)
+    prompt_arm = "base"
+    try:
+        from app.db.database import session_scope
+        from app.services.learning.prompt_bandit import prompt_bandit
+
+        with session_scope() as _db:
+            prompt_arm = prompt_bandit.select(_db)
+    except Exception:
+        prompt_arm = "base"
+    chat_system = prompts.CHAT_SYSTEM
+    try:
+        from app.services.learning.prompt_bandit import prompt_bandit
+
+        chat_system = prompt_bandit.system_prompt(prompt_arm)
+    except Exception:
+        pass
+    gen, decision = await asyncio.to_thread(router.generate, chat_system, messages, ctx)
 
     parsed = _parse_json_loose(gen.text) if gen.ok else None
     if gen.ok and parsed is None:
@@ -269,6 +286,26 @@ async def analyze(query: str, history: list[dict] | None = None,
     og = guard_output(answer_md, evidence_count=len(all_evidence))
     if og.cleaned_text is not None:
         answer_md = og.cleaned_text
+    # Verifier agent: an LLM judge cross-checks the composed answer against its
+    # evidence (cloud tiers only, VERIFIER_AGENT). Unsafe verdicts swap in a
+    # safe fallback and surface in the meta.
+    verification = {"checked": False, "safe": True, "issues": []}
+    try:
+        from app.core.config import get_settings as _gs
+
+        if _gs().verifier_agent != "off" and cloud_available:
+            from app.services.medical.verifier import verify
+
+            verification = await verify(answer_md, [e.as_dict() for e in all_evidence[:6]])
+            if verification.get("checked") and not verification.get("safe"):
+                answer_md = (
+                    "I am not fully confident in the answer I drafted for this question, and I would "
+                    "rather not share unverified health information. Please rephrase or try again in a "
+                    "moment — and if anything feels urgent, contact a doctor now."
+                )
+                og.output_flags.append("verifier_rejected")
+    except Exception:
+        pass
     # merge input-guard (injections defused) + output-guard (redactions) reporting
     og_meta = og.meta()
     in_meta = guard.meta()
@@ -311,9 +348,12 @@ async def analyze(query: str, history: list[dict] | None = None,
             "total_latency_ms": int((time.time() - t0) * 1000),
             "confidence": shape.get("confidence"),
             **guard_meta,
+            "verification": verification,
+            "prompt_arm": prompt_arm,
         },
         disclaimer=safety.DISCLAIMER_AI,
-        thread_meta={"focus": shape.get("focus", ""), "drug": drug, "bandit_features": x.tolist()},
+        thread_meta={"focus": shape.get("focus", ""), "drug": drug, "bandit_features": x.tolist(),
+                     "prompt_arm": prompt_arm},
     )
 
 

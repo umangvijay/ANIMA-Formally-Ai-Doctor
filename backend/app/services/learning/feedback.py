@@ -38,6 +38,16 @@ def record_feedback(db: Session, user_id: str, message_id: str, rating: int, rea
     )
     db.add(fb)
 
+    # prompt-version A/B: user rating is the reward for the prompt arm that served this answer
+    try:
+        from app.services.learning.prompt_bandit import prompt_bandit
+
+        arm = meta.get("prompt_arm")
+        if arm:
+            prompt_bandit.update(db, arm, prompt_bandit.reward_from_rating(rating))
+    except Exception:
+        pass
+
     # reward the bandit arm that produced this answer
     arm = model_info.get("provider", "")
     features = meta.get("bandit_features")

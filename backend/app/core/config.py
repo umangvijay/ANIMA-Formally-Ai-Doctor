@@ -98,6 +98,21 @@ class Settings(BaseSettings):
     breaker_failure_threshold: int = 3
     breaker_cooldown_seconds: int = 300
 
+    # ---- Enterprise (all optional; features self-activate when configured) ----
+    stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""
+    stripe_price_bloom: str = ""      # price_xxx for the Bloom plan
+    stripe_price_canopy: str = ""     # price_xxx for the Canopy plan
+    oidc_issuer: str = ""             # e.g. https://accounts.google.com (OIDC discovery)
+    oidc_client_id: str = ""
+    oidc_client_secret: str = ""
+    oidc_redirect_base: str = ""      # public base URL; callback = {base}/api/auth/oidc/callback
+    verifier_agent: str = "auto"      # auto (cloud tiers only) | off — LLM cross-checks answers
+    eval_interval_hours: int = 24     # nightly AI quality regression run (0 = off)
+    scout_blog: bool = True           # literature scout writes weekly digests into the blog
+    db_pool_size: int = 10
+    db_max_overflow: int = 20
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

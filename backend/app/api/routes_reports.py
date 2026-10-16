@@ -146,6 +146,42 @@ def get_report(report_id: str, user: User = Depends(get_current_user), db: Sessi
     return {"report": _summary(row), "analysis": analysis, "parameters": params}
 
 
+@router.get("/trends")
+def report_trends(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Per-parameter time series across the user's reports — powers trend charts."""
+    from collections import defaultdict
+
+    rows = (
+        db.query(Report)
+        .filter(Report.user_id == user.id)
+        .order_by(Report.created_at.asc())
+        .limit(60)
+        .all()
+    )
+    series: dict[str, list] = defaultdict(list)
+    for r in rows:
+        praw = decrypt(r.params_json_enc)
+        try:
+            params = json.loads(praw) if praw else []
+        except json.JSONDecodeError:
+            params = []
+        for p in params:
+            name = str(p.get("name", "")).strip()
+            try:
+                value = float(p.get("value"))
+            except (TypeError, ValueError):
+                continue
+            if not name:
+                continue
+            series[f"{name}|{p.get('unit', '')}"].append({
+                "date": r.created_at.isoformat() if r.created_at else None,
+                "value": value,
+                "status": p.get("status", ""),
+            })
+    out = {k: v for k, v in series.items() if len(v) >= 1}
+    return {"series": out, "reports": len(rows)}
+
+
 @router.delete("/{report_id}")
 def delete_report(report_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     row = db.query(Report).filter(Report.id == report_id, Report.user_id == user.id).first()

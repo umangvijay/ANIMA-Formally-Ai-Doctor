@@ -2,12 +2,14 @@ import { useEffect, useState } from "react"
 import { Link, NavLink, useNavigate } from "react-router-dom"
 import { useAuth } from "../lib/hooks"
 import { useApiStatus, useTheme } from "../lib/theme"
+import { LANGS, t, useLang } from "../lib/i18n"
 import { Icon, Logo } from "./ui"
 
 export function SiteNav() {
   const { user } = useAuth()
   const { theme, toggle } = useTheme()
   const { online, checked } = useApiStatus()
+  const { lang, set } = useLang()
   const [menuOpen, setMenuOpen] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -34,13 +36,13 @@ export function SiteNav() {
   }, [])
 
   const links = [
-    ["/features", "Features"],
-    ["/pricing", "Pricing"],
-    ["/docs", "Docs"],
-    ["/blog", "Blog"],
-    ["/faq", "FAQ"],
-    ["/about", "About"],
-    ["/contact", "Contact"],
+    ["/features", t("nav.features")],
+    ["/pricing", t("nav.pricing")],
+    ["/docs", t("nav.docs")],
+    ["/blog", t("nav.blog")],
+    ["/faq", t("nav.faq")],
+    ["/about", t("nav.about")],
+    ["/contact", t("nav.contact")],
   ] as const
 
   return (
@@ -67,14 +69,24 @@ export function SiteNav() {
             <button className="chip theme-word" onClick={toggle} aria-label="Toggle dark mode" title="Switch theme" style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px" }}>
               <Icon name={theme === "light" ? "moon" : "sun"} size={13} /> {theme === "light" ? "night" : "day"}
             </button>
+            <select
+              className="chip lang-select"
+              value={lang}
+              onChange={(e) => set(e.target.value as any)}
+              aria-label="Language"
+              title="Language"
+              style={{ padding: "7px 8px", fontSize: "0.72rem", fontFamily: "var(--mono)" }}
+            >
+              {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+            </select>
             {user ? (
               <Link className="btn primary small" to="/app/chat">
                 <Icon name="pulse" size={15} /> Open Auscula
               </Link>
             ) : (
               <>
-                <Link className="btn ghost small" to="/signin">Sign in</Link>
-                <Link className="btn primary small" to="/signup">Get started</Link>
+                <Link className="btn ghost small" to="/signin">{t("nav.signin")}</Link>
+                <Link className="btn primary small" to="/signup">{t("nav.getStarted")}</Link>
               </>
             )}
             <button className="menu-btn" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu" aria-expanded={menuOpen}>

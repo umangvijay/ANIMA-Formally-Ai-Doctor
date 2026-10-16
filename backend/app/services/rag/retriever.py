@@ -7,6 +7,11 @@ from dataclasses import dataclass, field
 from app.services.rag import store
 
 
+# Tunable retrieval parameters — the auto-tuner writes these from SettingKV
+# ("retrieval_params"); None values fall back to the in-code defaults.
+TUNED: dict = {"mmr_lambda": None, "knowledge_boost": None, "dataset_floor": None}
+
+
 @dataclass
 class Evidence:
     text: str
@@ -98,9 +103,8 @@ def retrieve(query: str, k: int = 10, user_id: str | None = None,
         # cosine distance (chroma) → similarity; blend with lexical overlap
         sim = 1.0 - float(c.get("distance", 1.0))
         # curated knowledge serves patients best; exam datasets are supporting material
-        kind_boost = {"knowledge": 0.14, "web": 0.07, "report": 0.05, "openfda": 0.08, "dataset": 0.0}.get(
-            meta.get("kind", ""), 0.0
-        )
+        kb = TUNED.get("knowledge_boost") or {"knowledge": 0.14, "web": 0.07, "report": 0.05, "openfda": 0.08, "dataset": 0.0}
+        kind_boost = kb.get(meta.get("kind", ""), 0.0)
         # reciprocal-rank-fusion boost from the BM25 channel (≈0..0.05)
         rrf_boost = rrf.get(c.get("id", ""), 0.0) * 0.9
         score = 0.6 * sim + 0.3 * overlap + kind_boost + rrf_boost
@@ -108,7 +112,7 @@ def retrieve(query: str, k: int = 10, user_id: str | None = None,
         # lexical overlap with the query to enter a patient answer at all — and
         # even then only a couple, so curated guidance always leads.
         if meta.get("kind") == "dataset":
-            if overlap < 0.18 or dataset_kept >= 2:
+            if overlap < (TUNED.get("dataset_floor") or 0.18) or dataset_kept >= 2:
                 continue
             dataset_kept += 1
         scored.append(
@@ -147,7 +151,7 @@ def retrieve(query: str, k: int = 10, user_id: str | None = None,
     # MMR-style selection: relevance minus redundancy — diverse, non-duplicate evidence
     kept: list[Evidence] = []
     seen_tokens: list[set[str]] = []
-    _LAMBDA = 0.82  # relevance vs diversity balance
+    _LAMBDA = TUNED.get("mmr_lambda") or 0.82  # relevance vs diversity balance
     for ev in shortlist:
         t = _tokens(ev.text)
         max_sim = max((len(t & s) / max(1, len(t) | len(s))) for s in seen_tokens) if seen_tokens else 0.0

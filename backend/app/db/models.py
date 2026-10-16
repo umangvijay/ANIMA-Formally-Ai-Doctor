@@ -224,3 +224,27 @@ class EvalRun(Base):
     duration_ms: Mapped[int] = mapped_column(Integer, default=0)
     results: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # per-case detail
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class SettingKV(Base):
+    """Runtime-editable settings (plan limits, retrieval params) — replaces
+    hardcoded constants; admins change them via the admin API."""
+    __tablename__ = "setting_kv"
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class TrainingRun(Base):
+    """One cycle of the DPO→LoRA self-training pipeline: dataset stats, the
+    base model, the trained artifact path, and the eval-gated verdict."""
+    __tablename__ = "training_runs"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    base_model: Mapped[str] = mapped_column(String(200))
+    pairs: Mapped[int] = mapped_column(Integer, default=0)
+    artifact: Mapped[str] = mapped_column(String(400), default="")
+    status: Mapped[str] = mapped_column(String(20), default="prepared")  # prepared|trained|registered|rejected
+    eval_before: Mapped[float | None] = mapped_column(Float, nullable=True)
+    eval_after: Mapped[float | None] = mapped_column(Float, nullable=True)
+    detail: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)

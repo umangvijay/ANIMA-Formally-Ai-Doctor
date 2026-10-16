@@ -55,3 +55,20 @@ def get_block(db: Session, slug: str) -> ContentBlock | None:
 
 def all_blocks(db: Session) -> list[ContentBlock]:
     return db.query(ContentBlock).all()
+
+
+def upsert_block(db, slug: str, kind: str, title: str, body_md: str) -> ContentBlock:
+    """Create or update a content block — used by the literature scout."""
+    from datetime import datetime, timezone
+
+    block = get_block(db, slug)
+    if block:
+        block.title = title[:200]
+        block.body_md = body_md
+        block.kind = kind
+        block.updated_at = datetime.now(timezone.utc)
+    else:
+        block = ContentBlock(slug=slug[:60], kind=kind, title=title[:200], body_md=body_md)
+        db.add(block)
+    db.add(block)
+    return block
