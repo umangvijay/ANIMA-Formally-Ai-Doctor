@@ -235,7 +235,7 @@ function Volume() {
       <group ref={group}>
         <Instances limit={SLICES} range={SLICES}>
           <torusGeometry args={[RADIUS, 0.0028, 6, 72]} />
-          <meshBasicMaterial color={dark ? "#cfc9ba" : "#26282c"} transparent opacity={dark ? 0.14 : 0.2} />
+          <meshBasicMaterial color={dark ? "#cfc9ba" : "#26282c"} transparent opacity={dark ? 0.14 : 0.3} />
           {Array.from({ length: SLICES }, (_, i) => {
             const y = -HEIGHT / 2 + (i / (SLICES - 1)) * HEIGHT
             return <Instance key={i} position={[0, y, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={i % 7 === 0 ? 1.004 : 1} />

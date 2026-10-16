@@ -23,6 +23,7 @@ def main() -> None:
     sub.add_parser("evolve", help="run one self-evolution cycle now")
     sub.add_parser("heal", help="run one self-heal check now")
     sub.add_parser("backup", help="back up the database and uploads")
+    sub.add_parser("eval", help="run the AI quality regression suite and store the score")
     p_promote = sub.add_parser("promote", help="grant the admin role to an existing account")
     p_promote.add_argument("email")
 
@@ -94,6 +95,19 @@ def main() -> None:
                 raise SystemExit(f"no account found for {args.email}")
             user.role = "admin"
             print(f"{args.email} is now an admin")
+    elif args.cmd == "eval":
+        from app.db.database import init_db
+
+        init_db()
+        from app.services.learning.eval_harness import run_suite_sync
+
+        summary = run_suite_sync()
+        print(f"\nAI quality suite {summary['suite']} — avg {summary['avg_score']:.3f} "
+              f"over {summary['cases']} cases (tier {summary['tier']}, {summary['duration_ms']} ms)\n")
+        for r in summary["results"]:
+            mark = "✓" if r.get("score", 0) >= 0.7 else "✗"
+            print(f"  {mark} {r.get('score', 0):.3f}  {r['q'][:62]:<62} "
+                  f"[{r.get('urgency_got', r.get('error', '?'))}]")
 
 
 if __name__ == "__main__":

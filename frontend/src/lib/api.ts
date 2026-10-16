@@ -107,7 +107,11 @@ export type StreamHandlers = {
   onError: (message: string) => void
 }
 
-export async function streamChat(body: { message: string; thread_id: string | null; profile?: object }, h: StreamHandlers) {
+export async function streamChat(
+  body: { message: string; thread_id: string | null; profile?: object },
+  h: StreamHandlers,
+  signal?: AbortSignal,
+) {
   if (!accessToken) { h.onError("Sign in to chat"); return }
   const stages: Record<string, string> = {
     safety_check: "Checking safety",
@@ -120,6 +124,7 @@ export async function streamChat(body: { message: string; thread_id: string | nu
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify(body),
+      signal,
     })
     if (!resp.ok || !resp.body) {
       const text = await resp.text().catch(() => "")
@@ -147,6 +152,7 @@ export async function streamChat(body: { message: string; thread_id: string | nu
       }
     }
   } catch (e: any) {
+    if (e?.name === "AbortError") return // stopped by the user — caller keeps the partial text
     h.onError(e?.message || "Stream failed")
   }
 }

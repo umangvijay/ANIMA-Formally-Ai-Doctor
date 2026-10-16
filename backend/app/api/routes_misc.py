@@ -247,9 +247,23 @@ def update_content(slug: str, body: ContentUpdate, user: User = Depends(get_curr
 def admin_usage(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from app.db.models import UsageCounter
 
-    if user.role != "admin":
-        from app.core.errors import ApiError
-
-        raise ApiError(403, "forbidden", "Admin only")
+    _require_admin(user)
     rows = db.query(UsageCounter).order_by(UsageCounter.day.desc()).limit(200).all()
     return {"usage": [{"user_id": r.user_id, "day": r.day, "chats": r.chats, "reports": r.reports} for r in rows]}
+
+
+@admin_router.post("/eval/run")
+async def admin_eval_run(user: User = Depends(get_current_user)):
+    """Run the AI quality regression suite now and store the scorecard."""
+    from app.services.learning.eval_harness import run_suite
+
+    _require_admin(user)
+    return await run_suite()
+
+
+@admin_router.get("/eval/history")
+def admin_eval_history(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from app.services.learning.eval_harness import history as eval_history
+
+    _require_admin(user)
+    return eval_history(db)

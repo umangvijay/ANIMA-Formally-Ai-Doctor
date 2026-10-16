@@ -53,6 +53,68 @@ def _knowledge_centroid() -> np.ndarray | None:
         return None
 
 
+def _enrich_topics(novel: list[dict]) -> None:
+    """LLM-structured extraction for novel items: prevention, treatment, status.
+
+    Turns raw feed text into the schema patients can read. Cloud-only — on
+    Tier 3 the raw summary is kept (the composer answers from indexed text
+    anyway). Every extraction passes the output guardrails. Best-effort: any
+    failure keeps the original summary."""
+    try:
+        from app.services.medical.guardrails import guard_output
+        from app.services.medical.symptom_engine import _parse_json_loose
+        from app.services.providers.base import CallContext
+        from app.services.providers.router import router
+
+        cloud = (router.gemini.available() and not router.gemini.breaker_open()) or (
+            router.hf.available() and not router.hf.breaker_open()
+        )
+        if not cloud:
+            return
+        system = (
+            "You are a medical literature analyst. From the SOURCE material only, extract a compact "
+            "structured brief for a patient-facing knowledge base. Never invent facts; if the source "
+            "does not cover a field, use an empty list or empty string. Return ONLY JSON."
+        )
+        for item in novel[:5]:
+            try:
+                ctx = CallContext(intent="extract", json_mode=True, temperature=0.1, max_tokens=700)
+                prompt = (
+                    "SOURCE:\n<source>\n" + item["content"][:2000] + "\n</source>\n\n"
+                    'Extract JSON: {"what_it_is": str, "watch_for": [str], "prevention": [str], '
+                    '"treatment": [str], "status": str} — grounded ONLY in the source.'
+                )
+                gen, _ = router.generate(system, [{"role": "user", "content": prompt}], ctx)
+                if not gen.ok:
+                    continue
+                parsed = _parse_json_loose(gen.text)
+                if not isinstance(parsed, dict):
+                    continue
+                og = guard_output(json.dumps(parsed), evidence_count=1)
+                data = json.loads(og.cleaned_text or "{}")
+
+                def _lst(k: str) -> str:
+                    vals = [str(v)[:90] for v in (data.get(k) or []) if str(v).strip()]
+                    return ", ".join(vals[:4])
+
+                what = str(data.get("what_it_is") or "").strip()
+                lines = [what] if what else []
+                for key, label in (("watch_for", "Watch for"), ("prevention", "Prevention"),
+                                   ("treatment", "Treatment under study")):
+                    if _lst(key):
+                        lines.append(f"{label}: {_lst(key)}")
+                status = str(data.get("status") or "").strip()
+                if status:
+                    lines.append(f"Status: {status[:160]}")
+                if len(lines) > 1:
+                    item["summary"] = "\n".join(lines)[:480]
+                    item["structured"] = True
+            except Exception as e:
+                logger.debug("enrich one topic failed: %s", e)
+    except Exception as e:
+        logger.debug("enrichment unavailable: %s", e)
+
+
 def run_evolution() -> dict:
     t0 = time.time()
     centroid = _knowledge_centroid()
@@ -94,6 +156,9 @@ def run_evolution() -> dict:
          "extra_meta": {"live": True, "feed": i["source"], "novelty": i.get("novelty", 0)}}
         for i in items
     ])
+
+    # turn raw novel items into structured patient-facing briefs (cloud tiers)
+    _enrich_topics(novel)
 
     with session_scope() as db:
         seen_urls = {u for (u,) in db.query(EmergingTopic.url).all()}

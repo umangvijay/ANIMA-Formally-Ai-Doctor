@@ -210,3 +210,17 @@ class UsageCounter(Base):
 
 
 Index("ix_reports_user_created", Report.user_id, Report.created_at)
+
+
+class EvalRun(Base):
+    """AI quality regression suite result — the measurable scorecard that tells
+    whether the self-evolving system is actually improving or degrading."""
+    __tablename__ = "eval_runs"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    suite: Mapped[str] = mapped_column(String(60), default="golden_v1")
+    avg_score: Mapped[float] = mapped_column(Float, default=0.0)
+    cases: Mapped[int] = mapped_column(Integer, default=0)
+    tier: Mapped[str] = mapped_column(String(20), default="")  # active tier at run time
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    results: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # per-case detail
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)

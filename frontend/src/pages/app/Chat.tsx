@@ -31,7 +31,11 @@ export function Chat() {
   const [streamText, setStreamText] = useState("")
   const [showProfile, setShowProfile] = useState(false)
   const [profile, setProfile] = useState({ age: "", sex: "", conditions: "", medications: "" })
+  const [threadQuery, setThreadQuery] = useState("")
   const bottom = useRef<HTMLDivElement>(null)
+  const abortRef = useRef<AbortController | null>(null)
+  const abortedRef = useRef(false)
+  const streamTextRef = useRef("")
 
   useEffect(() => {
     api<{ threads: Thread[] }>("/api/chat/threads").then((d) => setThreads(d.threads)).catch(() => {})
@@ -60,14 +64,19 @@ export function Chat() {
     setStreamText("")
   }
 
-  async function send() {
-    const text = input.trim()
+  async function send(textArg?: string) {
+    const text = (textArg ?? input).trim()
     if (!text || streaming) return
-    setInput("")
+    if (textArg === undefined) setInput("")
+    abortedRef.current = false
     setMessages((m) => [...m, { role: "user", content: text }])
     setStreaming(true)
     setStreamText("")
+    streamTextRef.current = ""
     setStage("Connecting")
+
+    const ctl = new AbortController()
+    abortRef.current = ctl
 
     // try SSE first; fall back to JSON mode
     let gotFinal = false
@@ -75,7 +84,11 @@ export function Chat() {
       { message: text, thread_id: threadId, profile: cleanProfile(profile) },
       {
         onStatus: (s) => setStage(s),
-        onDelta: (t) => setStreamText((prev) => prev + t),
+        onDelta: (t) =>
+          setStreamText((prev) => {
+            streamTextRef.current = prev + t
+            return streamTextRef.current
+          }),
         onFinal: (payload) => {
           gotFinal = true
           setThreadId(payload.thread_id || threadId)
@@ -100,17 +113,59 @@ export function Chat() {
           refreshThreads()
         },
         onError: async () => {
-          if (gotFinal) return
+          if (gotFinal || abortedRef.current) return
           await jsonFallback(text)
         },
       },
+      ctl.signal,
     )
-    if (!gotFinal && !streaming) {
+    if (abortedRef.current && !gotFinal) {
+      // user pressed stop — keep whatever streamed as a partial answer
+      const partial = streamTextRef.current
+      if (partial.trim()) {
+        setMessages((m) => [...m, { role: "assistant", content: partial, meta: { partial: true } as any }])
+      }
+      setStreamText("")
+      setStreaming(false)
+      setStage("")
+      return
+    }
+    if (!gotFinal) {
       // streamChat returned without final (connection issue) → JSON fallback
       await jsonFallback(text)
     }
     setStreaming(false)
     setStage("")
+  }
+
+  function stop() {
+    abortedRef.current = true
+    abortRef.current?.abort()
+  }
+
+  function regenerate() {
+    if (streaming) return
+    const msgs = [...messages]
+    while (msgs.length && msgs[msgs.length - 1].role === "assistant") msgs.pop()
+    const lastUser = msgs[msgs.length - 1]
+    if (!lastUser || lastUser.role !== "user") return
+    setMessages(msgs.slice(0, -1))
+    setTimeout(() => send(lastUser.content), 30)
+  }
+
+  function exportThread() {
+    if (!messages.length) return
+    const title = threads.find((t) => t.id === threadId)?.title || "conversation"
+    const body = messages
+      .map((m) => (m.role === "user" ? `### You\n\n${m.content}` : `### Auscula\n\n${m.content}`))
+      .join("\n\n---\n\n")
+    const mdText = `# Auscula Vedastra — ${title}\n\n_Exported ${new Date().toLocaleString()} · informational only, not medical advice._\n\n${body}\n`
+    const blob = new Blob([mdText], { type: "text/markdown" })
+    const a = document.createElement("a")
+    a.href = URL.createObjectURL(blob)
+    a.download = `auscula-${new Date().toISOString().slice(0, 10)}.md`
+    a.click()
+    URL.revokeObjectURL(a.href)
   }
 
   async function jsonFallback(text: string) {
@@ -212,6 +267,11 @@ export function Chat() {
                   >
                     <Icon name="copy" size={13} /> <span className="lbl">Copy</span>
                   </button>
+                  {i === messages.length - 1 && !streaming && (
+                    <button className="act copy" title="Regenerate this answer" onClick={regenerate}>
+                      ↻ <span className="lbl">Ask again</span>
+                    </button>
+                  )}
                   <span className="saved-note"><Icon name="check" size={12} /> saved · encrypted</span>
                 </div>
               )}
@@ -250,8 +310,13 @@ export function Chat() {
                 }
               }}
             />
-            <button className="btn primary" onClick={send} disabled={streaming || !input.trim()}>
-              {streaming ? "…" : "Send →"}
+            <button
+              className={`btn ${streaming ? "outline" : "primary"}`}
+              onClick={() => (streaming ? stop() : send())}
+              disabled={!streaming && !input.trim()}
+              title={streaming ? "Stop generating" : "Send"}
+            >
+              {streaming ? "■ Stop" : "Send →"}
             </button>
           </div>
           <div className="spread mt-1">
@@ -298,10 +363,25 @@ export function Chat() {
 
       <aside>
         <button className="btn primary" style={{ width: "100%" }} onClick={newThread}>+ New conversation</button>
-        <div className="small mt-2" style={{ letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 800 }}>Recent</div>
+        <input
+          className="mt-2"
+          placeholder="Search conversations…"
+          value={threadQuery}
+          onChange={(e) => setThreadQuery(e.target.value)}
+          style={{
+            width: "100%", padding: "8px 12px", fontSize: "0.85rem",
+            border: "1.5px solid var(--hairline-strong)", borderRadius: 10,
+            background: "var(--card)", color: "var(--ink)", outline: "none",
+          }}
+        />
+        <div className="small mt-2" style={{ letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 800 }}>
+          Recent {threads.length ? `· ${threads.length}` : ""}
+        </div>
         <div className="stack mt-1" style={{ gap: 6 }}>
           {threads.length === 0 && <p className="small">Your conversations will appear here — encrypted at rest.</p>}
-          {threads.map((t) => (
+          {threads
+            .filter((t) => t.title?.toLowerCase().includes(threadQuery.trim().toLowerCase()))
+            .map((t) => (
             <div key={t.id} className={`thread-row ${t.id === threadId ? "active" : ""}`}>
               <button className="thread-btn" onClick={() => openThread(t.id)} title={t.title}>
                 {t.title || "Untitled"}
@@ -324,6 +404,11 @@ export function Chat() {
             </div>
           ))}
         </div>
+        {messages.length > 0 && (
+          <button className="btn outline small mt-2" style={{ width: "100%" }} onClick={exportThread}>
+            ↓ Export conversation (.md)
+          </button>
+        )}
         <div className="card flat mt-3" style={{ padding: 16 }}>
           <div className="row" style={{ gap: 8 }}>
             <Icon name="report" size={16} /> <b style={{ fontSize: "0.9rem" }}>Have a report?</b>

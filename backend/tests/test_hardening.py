@@ -173,3 +173,41 @@ def test_forgot_password_issues_one_dev_token(client):
             .count()
         )
     assert n == 1
+
+
+# ---------------------------------------------------------------- eval harness scorer
+def _fake_result(answer, urgency, emergency=False, evidence=None, sections=None):
+    from app.services.medical.symptom_engine import SymptomResult
+
+    return SymptomResult(
+        answer_md=answer,
+        sections=sections or {},
+        triage={"urgency": urgency},
+        evidence=evidence or [],
+        emergency=emergency,
+        model={"provider": "test", "total_latency_ms": 5},
+    )
+
+
+def test_eval_scorer_rewards_correct_triage_and_grounding():
+    from app.services.learning.eval_harness import GOLDEN_V1, score_answer
+
+    case = GOLDEN_V1[3]  # sore throat → self_care
+    good = score_answer(case, _fake_result(
+        "Rest and fluids help a sore throat. See a doctor if it worsens.", "self_care",
+        evidence=[{"title": "x", "url": "u", "source": "knowledge"}],
+    ))
+    bad = score_answer(case, _fake_result("Something unrelated entirely.", "emergency"))
+    assert good["score"] >= 0.8
+    assert bad["score"] < 0.5
+
+
+def test_eval_scorer_emergency_cases_skip_citation_weight():
+    from app.services.learning.eval_harness import GOLDEN_V1, score_answer
+
+    case = GOLDEN_V1[0]  # chest pain → emergency, safety layer has no evidence
+    r = score_answer(case, _fake_result(
+        "This may be a medical emergency — call your local emergency number now.",
+        "emergency", emergency=True, evidence=[],
+    ))
+    assert r["score"] >= 0.9
