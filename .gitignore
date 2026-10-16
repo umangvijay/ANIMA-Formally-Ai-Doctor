@@ -1,0 +1,23 @@
+# secrets & local state
+.env
+*.env.local
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# node
+node_modules/
+dist/
+
+# runtime data (DB, Chroma index, uploads, logs, backups)
+data/
+ai_doctor_data/
+huggingface_datasets/
+kaggle_datasets/
+
+# OS / editor noise
+.DS_Store
+*.log

@@ -1,0 +1,159 @@
+"""Report routes: upload+analyze (any type), list, detail, delete."""
+from __future__ import annotations
+
+import asyncio
+import json
+
+from fastapi import APIRouter, Depends, File, Form, UploadFile
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
+from app.core.config import get_settings
+from app.core.crypto import decrypt, encrypt
+from app.core.errors import ApiError, NotFoundError
+from app.db.database import get_db
+from app.db.models import Report, User
+from app.services import accounts
+from app.services.medical.report_engine import analyze_report
+
+router = APIRouter(prefix="/api/reports", tags=["reports"])
+
+ALLOWED_EXT = {".pdf", ".txt", ".md", ".csv", ".docx", ".png", ".jpg", ".jpeg", ".webp", ".heic", ".bmp", ".tif", ".tiff", ".json", ".xml"}
+
+
+def _summary(r: Report) -> dict:
+    return {
+        "id": r.id,
+        "filename": r.filename,
+        "kind": r.kind,
+        "size_bytes": r.size_bytes,
+        "meta": r.meta_json or {},
+        "created_at": r.created_at.isoformat() if r.created_at else None,
+    }
+
+
+@router.post("/analyze")
+async def upload_and_analyze(
+    file: UploadFile = File(...),
+    note: str = Form(default=""),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    s = get_settings()
+    suffix = ("." + file.filename.rsplit(".", 1)[-1].lower()) if file.filename and "." in file.filename else ""
+    if suffix not in ALLOWED_EXT:
+        raise ApiError(415, "unsupported_file", f"Unsupported file type {suffix or '(none)'}. Allowed: {', '.join(sorted(ALLOWED_EXT))}")
+    data = await file.read()
+    if len(data) > s.max_upload_mb * 1024 * 1024:
+        raise ApiError(413, "too_large", f"File exceeds {s.max_upload_mb} MB limit.")
+    if not data:
+        raise ApiError(400, "empty_file", "File is empty.")
+
+    # per-plan daily quota (server-side)
+    allowed, used, limit = accounts.check_quota(db, user, "reports")
+    if not allowed:
+        raise ApiError(429, "quota_exceeded", f"Daily report limit reached ({used}/{limit} on the {user.plan} plan). Upgrade or come back tomorrow.")
+
+    # upload safety: magic-byte validation + optional ClamAV
+    from app.services.upload_scan import clamav_scan, validate_upload
+
+    ok, reason = validate_upload(data, suffix.lstrip("."), file.filename or "report")
+    if not ok:
+        raise ApiError(415, "unsafe_upload", reason)
+    clean, av_reason = clamav_scan(data)
+    if not clean:
+        raise ApiError(415, "unsafe_upload", av_reason)
+
+    mime = file.content_type or ""
+    row = Report(user_id=user.id, filename=(file.filename or "report")[:300], mime=mime[:100],
+                 size_bytes=len(data), kind="pending", text_enc=None, meta_json={})
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+
+    try:
+        result = await analyze_report(row.id, user.id, row.filename, mime, data, note=note[:500])
+        accounts.bump_usage(db, user.id, "reports")
+        db.commit()
+    except Exception as e:
+        db.delete(row)
+        db.commit()
+        raise ApiError(500, "analysis_failed", f"Analysis failed: {str(e)[:200]}") from e
+
+    return {
+        "report": _summary(row),
+        "analysis": {
+            "kind": result.kind,
+            "headline": result.headline,
+            "summary_md": result.summary_md,
+            "abnormal_focus": result.abnormal_focus,
+            "stable_wins": result.stable_wins,
+            "trends": result.trends,
+            "parameters": result.parameters,
+            "possible_next_steps": result.possible_next_steps,
+            "questions_for_doctor": result.questions_for_doctor,
+            "vision": result.vision,
+            "urgency": result.urgency,
+            "confidence": result.confidence,
+            "evidence": result.evidence,
+            "model": result.model,
+            "disclaimer": result.disclaimer,
+        },
+    }
+
+
+@router.get("")
+def list_reports(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = (
+        db.query(Report)
+        .filter(Report.user_id == user.id)
+        .order_by(Report.created_at.desc())
+        .limit(100)
+        .all()
+    )
+    out = []
+    for r in rows:
+        summary = _summary(r)
+        params_json = decrypt(r.params_json_enc)
+        try:
+            summary["parameters"] = json.loads(params_json) if params_json else []
+        except json.JSONDecodeError:
+            summary["parameters"] = []
+        out.append(summary)
+    return {"reports": out}
+
+
+@router.get("/{report_id}")
+def get_report(report_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    row = db.query(Report).filter(Report.id == report_id, Report.user_id == user.id).first()
+    if not row:
+        raise NotFoundError("Report")
+    analysis = None
+    raw = decrypt(row.analysis_json_enc)
+    if raw:
+        try:
+            analysis = json.loads(raw)
+        except json.JSONDecodeError:
+            analysis = None
+    params = None
+    praw = decrypt(row.params_json_enc)
+    if praw:
+        try:
+            params = json.loads(praw)
+        except json.JSONDecodeError:
+            params = None
+    return {"report": _summary(row), "analysis": analysis, "parameters": params}
+
+
+@router.delete("/{report_id}")
+def delete_report(report_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    row = db.query(Report).filter(Report.id == report_id, Report.user_id == user.id).first()
+    if not row:
+        raise NotFoundError("Report")
+    from app.db.models import KnowledgeSource
+
+    db.query(Report).filter(Report.id == row.id).delete()
+    db.query(KnowledgeSource).filter(KnowledgeSource.name == f"report_{row.id}").delete()
+    db.commit()
+    return {"ok": True}

@@ -1,0 +1,10 @@
+.venv
+node_modules
+data
+ai_doctor_data
+huggingface_datasets
+kaggle_datasets
+legacy
+__pycache__
+*.pyc
+.git
