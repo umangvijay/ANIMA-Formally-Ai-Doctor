@@ -39,14 +39,14 @@ export default function Home() {
           {sceneOn && pack === "deepscan" ? <SweepControl /> : null}
           <EngineChip />
         </div>
-        <div className="hero-body">
-          <div className="hero-card glass-hero">
+        <div className="hero-body top">
+          <div className="hero-card glass-hero compact">
             <div className="hc-eyebrow"><span className="pulse" /> Auscula Vedastra · hear what your body is saying</div>
             <h1>Your body is talking. <em className="accent">We help you listen.</em></h1>
-            <p className="lead" style={{ fontSize: "1.04rem" }}>
+            <p className="lead" style={{ fontSize: "1rem" }}>
               Describe what you feel or upload any health report — blood work, X-ray, CT, pathology.
-              Auscula answers with <span className="hl">real AI, never canned</span> — generated from a
-              living medical index, WHO/CDC/PubMed/FDA feeds, and your own history.
+              Auscula answers with <span className="hl">real AI, never canned</span> — grounded in a living
+              medical index, live evidence feeds, and your own history.
             </p>
             <div className="hc-actions">
               <Link to="/signup" className="btn primary">Create free account</Link>
@@ -55,10 +55,13 @@ export default function Home() {
               </Link>
             </div>
             <div className="hc-caption">
-              8 subsystems active · guardrails on · AES-256-GCM
+              8 subsystems active · guardrails on · AES-256-GCM · drag the scan · click the amber flag
             </div>
           </div>
-          <FloatChips />
+        </div>
+        <div className="scroll-hint" aria-hidden>
+          <span>scroll</span>
+          <i />
         </div>
         <CmdConsole />
       </section>
@@ -210,23 +213,6 @@ function SweepControl() {
         </button>
       ))}
     </span>
-  )
-}
-
-/* FloatChips — light glass instrument tags floating around the hero scene,
-   replacing the old observation-deck rack. */
-function FloatChips() {
-  const [chunks, setChunks] = useState<number | null>(null)
-  const [online, setOnline] = useState<boolean | null>(null)
-  useEffect(() => {
-    fetch("/api/health").then((r) => r.json()).then((d) => setChunks(d.index_chunks)).catch(() => setOnline(false))
-  }, [])
-  return (
-    <div className="float-chips" aria-hidden>
-      <span className="float-chip fc1"><span className={`pulse ${online === false ? "down" : ""}`} /> {chunks ? `${chunks.toLocaleString()} chunks indexed` : "index warming up"}</span>
-      <span className="float-chip fc2"><b>35+</b> parameters · deterministic</span>
-      <span className="float-chip fc3"><b>24/7</b> self-healing · guardrails on</span>
-    </div>
   )
 }
 

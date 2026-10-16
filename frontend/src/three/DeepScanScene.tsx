@@ -33,6 +33,42 @@ const MARKERS: Marker[] = [
   { label: "BRAIN", pos: [-0.1, 1.28, 0.25], color: "#d9c9a8" },
 ]
 
+/* Ambient dust outside the volume — depth cue so the scene reads as a room,
+   not a cutout. */
+function Dust({ dark }: { dark: boolean }) {
+  const pts = useRef<THREE.Points>(null)
+  const positions = useMemo(() => {
+    const arr = new Float32Array(320 * 3)
+    for (let i = 0; i < 320; i++) {
+      const r = 3.4 + Math.random() * 4.4
+      const theta = Math.random() * Math.PI * 2
+      const phi = Math.acos(2 * Math.random() - 1)
+      arr[i * 3] = r * Math.sin(phi) * Math.cos(theta)
+      arr[i * 3 + 1] = (Math.random() - 0.5) * 5.6
+      arr[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta)
+    }
+    return arr
+  }, [])
+  useFrame(({ clock }) => {
+    if (pts.current) pts.current.rotation.y = clock.elapsedTime * 0.012
+  })
+  return (
+    <points ref={pts}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+      </bufferGeometry>
+      <pointsMaterial
+        size={0.035}
+        color={dark ? "#8f8a7c" : "#8b877a"}
+        transparent
+        opacity={dark ? 0.4 : 0.35}
+        blending={THREE.AdditiveBlending}
+        depthWrite={false}
+      />
+    </points>
+  )
+}
+
 function useSliceHud() {
   // writes the live slice index into the hero HUD without React re-renders
   return (fraction: number) => {
@@ -85,7 +121,12 @@ function ScanRing({ dark, roiY }: { dark: boolean; roiY: number }) {
   )
 }
 
-function Specimen({ dark, focused }: { dark: boolean; focused: boolean }) {
+function Specimen({ dark, focused, focusMarker, onFocusMarker }: {
+  dark: boolean
+  focused: boolean
+  focusMarker: number | null
+  onFocusMarker: (i: number) => void
+}) {
   const outer = useRef<THREE.Mesh>(null)
   const inner = useRef<THREE.Mesh>(null)
   useFrame(({ clock }, delta) => {
@@ -119,14 +160,19 @@ function Specimen({ dark, focused }: { dark: boolean; focused: boolean }) {
           opacity={0.85}
         />
       </mesh>
-      {MARKERS.map((m) => (
+      {MARKERS.map((m, i) => (
         <group key={m.label} position={m.pos}>
-          <mesh>
-            <sphereGeometry args={[0.045, 16, 16]} />
+          <mesh
+            onClick={(e) => {
+              e.stopPropagation()
+              onFocusMarker(i)
+            }}
+          >
+            <sphereGeometry args={[0.06, 16, 16]} />
             <meshBasicMaterial color={m.color} />
           </mesh>
           <Html center distanceFactor={9} style={{ pointerEvents: "none" }}>
-            <span className="scene-tag" style={{ color: dark ? undefined : "#3a3c40" }}>{m.label}</span>
+            <span className={`scene-tag ${focused && focusMarker === i ? "pop" : ""}`} style={{ color: dark ? undefined : "#3a3c40" }}>{m.label}</span>
           </Html>
         </group>
       ))}
@@ -140,6 +186,7 @@ function Volume() {
   const input = useSceneInput()
   const dark = useDarkScene()
   const [focused, setFocused] = useState(false)
+  const [focusMarker, setFocusMarker] = useState<number | null>(null)
   const focusUntil = useRef(0)
   const roiY = 0.42
 
@@ -160,23 +207,28 @@ function Volume() {
     if (!g) return
     const t = clock.elapsedTime
     g.rotation.y = THREE.MathUtils.damp(
-      g.rotation.y, t * 0.06 + input.scroll * Math.PI * 0.9 + input.mouse.x * 0.08 + input.drag, 3, delta,
+      g.rotation.y, t * 0.06 + input.scroll * Math.PI * 1.5 + input.mouse.x * 0.08 + input.drag, 3, delta,
     )
     g.rotation.x = THREE.MathUtils.damp(g.rotation.x, input.mouse.y * 0.04, 3, delta)
     if (cloud.current) cloud.current.rotation.y = -t * 0.05
 
-    // click-to-focus: dolly toward the ROI for a moment, then release.
-    // Camera sits left of center so the volume reads right-of-center (Astraea-style)
+    // click-to-focus: dolly toward the ROI / an organ marker, then release.
+    // The volume stays centered on screen; the hero card overlaps only its edge.
     const wantFocus = performance.now() < focusUntil.current
     if (wantFocus !== focused) setFocused(wantFocus)
-    const targetX = wantFocus ? -0.6 : -2.1
-    const targetZ = wantFocus ? 4.6 : 6.6
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, targetX, 2.4, delta)
+    const targetZ = wantFocus ? 4.4 : 7.3 + input.scroll * 1.8
+    const lookX = wantFocus && focusMarker !== null ? MARKERS[focusMarker].pos[0] : wantFocus ? 0.72 : 0
+    const lookY = wantFocus && focusMarker !== null ? MARKERS[focusMarker].pos[1] : wantFocus ? roiY : 0.1
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, 0, 2.4, delta)
     camera.position.z = THREE.MathUtils.damp(camera.position.z, targetZ, 2.4, delta)
-    camera.lookAt(wantFocus ? 0.9 : 0.9, wantFocus ? roiY : 0.1, 0)
+    camera.lookAt(lookX, lookY, 0)
   })
 
   const gridColors: [string, string] = dark ? ["#2a2c2e", "#1a1c1e"] : ["#d3cfc4", "#e2dfd6"]
+  const focus = (ms: number, marker: number | null = null) => {
+    focusUntil.current = performance.now() + ms
+    setFocusMarker(marker)
+  }
 
   return (
     <>
@@ -202,24 +254,25 @@ function Volume() {
             depthWrite={false}
           />
         </points>
-        <Specimen dark={dark} focused={focused} />
+        <Specimen dark={dark} focused={focused} focusMarker={focusMarker} onFocusMarker={(i) => focus(2800, i)} />
         <ScanRing dark={dark} roiY={roiY} />
         {/* region of interest — the one warm signal; click to focus */}
         <mesh
           position={[0.72, roiY, 0.34]}
           onClick={(e) => {
             e.stopPropagation()
-            focusUntil.current = performance.now() + 2800
+            focus(2800)
           }}
         >
           <sphereGeometry args={[0.09, 24, 24]} />
           <meshStandardMaterial color="#3a2410" emissive="#d08a3e" emissiveIntensity={focused ? 2.4 : 1.5} />
         </mesh>
         <Html position={[0.72, roiY + 0.3, 0.34]} center distanceFactor={10} style={{ pointerEvents: "none" }}>
-          <span className={`scene-tag warn ${focused ? "pop" : ""}`}>ROI · 0.8 CM · REVIEW</span>
+          <span className={`scene-tag warn ${focused && focusMarker === null ? "pop" : ""}`}>ROI · 0.8 CM · REVIEW</span>
         </Html>
         <gridHelper args={[12, 24, gridColors[0], gridColors[1]]} position={[0, -HEIGHT / 2 - 0.35, 0]} />
       </group>
+      <Dust dark={dark} />
       <EffectComposer>
         <Bloom intensity={dark ? 0.55 : 0.18} luminanceThreshold={dark ? 0.3 : 0.62} luminanceSmoothing={0.3} mipmapBlur />
       </EffectComposer>

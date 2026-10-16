@@ -207,9 +207,9 @@ p { margin: 0 0 1em; }
 .reveal {
   opacity: 0;
   transform: translateY(26px);
-  transition: opacity 0.7s cubic-bezier(0.22, 0.61, 0.36, 1), transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition: opacity 0.7s cubic-bezier(0.22, 0.61, 0.36, 1), transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1), filter 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
   transition-delay: var(--reveal-delay, 0ms);
-  will-change: opacity, transform;
+  will-change: opacity, transform, filter;
 }
 .reveal.visible { opacity: 1; transform: translateY(0); }
 .reveal.left { transform: translateX(-30px); }
@@ -1123,7 +1123,11 @@ footer.site {
 /* ========================= 20 REDUCED MOTION ========================= */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .reveal { opacity: 1; transform: none; transition: none; }
+  /* keep a gentle opacity fade so scroll reveals still read as motion,
+     but remove all travel, blur and infinite loops */
+  .reveal { transform: none; filter: none; transition: opacity 0.35s ease; }
+  .reveal.left, .reveal.right { transform: none; }
+  .reveal.zoom, .reveal.blur { transform: none; filter: none; }
   *, *::before, *::after {
     animation-duration: 0.001s !important;
     animation-iteration-count: 1 !important;
@@ -1603,33 +1607,26 @@ footer.site {
   --scanline: transparent;
 }
 
-/* ---- hero: floating glass chips (replace the old observation deck) ---- */
-.float-chips { position: absolute; inset: 0; pointer-events: none; z-index: 2; display: none; }
-@media (min-width: 1021px) { .float-chips { display: block; } }
-.float-chip {
-  position: absolute;
-  display: inline-flex; align-items: center; gap: 8px;
-  font-family: var(--mono); font-size: 0.62rem; font-weight: 600;
-  letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--ink-soft);
-  background: var(--glass-bg-strong);
-  backdrop-filter: blur(14px) saturate(1.6);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  border: 1px solid var(--glass-border);
-  border-radius: 999px;
-  padding: 8px 14px;
-  box-shadow: var(--glass-shadow), var(--glass-inner);
-  animation: chipFloat 6s ease-in-out infinite;
+/* ---- scroll hint at the hero's foot ---- */
+.scroll-hint {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+  z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 0.58rem; font-weight: 600;
+  letter-spacing: 0.26em; text-transform: uppercase; color: var(--ink-faint);
+  pointer-events: none;
 }
-.float-chip b { color: var(--amber-ink); font-weight: 700; }
-.float-chip.fc1 { right: 4%; top: 16%; animation-delay: 0s; }
-.float-chip.fc2 { right: 9%; top: 44%; animation-delay: -2s; }
-.float-chip.fc3 { right: 5%; top: 70%; animation-delay: -4s; }
-@keyframes chipFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-9px); }
+.scroll-hint i {
+  width: 1.5px; height: 30px; display: block; border-radius: 2px;
+  background: linear-gradient(180deg, var(--amber), transparent);
+  animation: scrollDrop 1.9s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+  transform-origin: top;
 }
-@media (prefers-reduced-motion: reduce) { .float-chip { animation: none; } }
+@keyframes scrollDrop {
+  0% { transform: scaleY(0); opacity: 0; }
+  35% { transform: scaleY(1); opacity: 0.9; }
+  100% { transform: scaleY(1) translateY(14px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .scroll-hint i { animation: none; opacity: 0.6; } }
 
 /* ---- sweep-speed control (Astraea-style warp chips) ---- */
 .speed-chips {
@@ -1650,16 +1647,21 @@ footer.site {
 .speed-chips button:hover { border-color: var(--pine); color: var(--pine); }
 .speed-chips button.on { background: var(--pine); border-color: var(--pine); color: var(--on-pine); font-weight: 600; }
 
-/* ---- glass hero card + centered hero body ---- */
+/* ---- hero: compact glass card top-left; the scene owns the center ---- */
+.hero-body.top { align-items: flex-start; padding-top: 2vh; }
 .hero-card.glass-hero {
-  max-width: 560px;
+  max-width: 480px;
+  padding: 24px 26px 20px;
   background: var(--glass-bg-strong);
   backdrop-filter: blur(22px) saturate(1.7);
   -webkit-backdrop-filter: blur(22px) saturate(1.7);
   border: 1px solid var(--glass-border);
-  border-radius: 22px;
+  border-radius: 20px;
   box-shadow: var(--glass-shadow), var(--glass-inner);
 }
+.hero-card.glass-hero h1 { font-size: clamp(1.9rem, 3.2vw, 2.7rem); margin: 0 0 12px; }
+.hero-card.glass-hero .hc-actions { margin-top: 18px; }
+.hero-card.glass-hero .hc-caption { margin-top: 12px; }
 [data-theme="light"] .hero-card.glass-hero { background: color-mix(in srgb, var(--card) 82%, transparent); }
 .cta-hero {
   padding: 56px 40px;
