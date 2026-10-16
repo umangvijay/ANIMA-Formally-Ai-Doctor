@@ -91,7 +91,7 @@ function Garden() {
         <MeshDistortMaterial
           color="#0f3d33"
           emissive="#2ce6b8"
-          emissiveIntensity={0.22}
+          emissiveIntensity={0.5}
           distort={0.42}
           speed={1.1}
           roughness={0.25}

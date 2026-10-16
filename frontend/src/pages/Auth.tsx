@@ -45,7 +45,7 @@ export default function Auth({ mode }: { mode: "signin" | "signup" }) {
         <div className="row" style={{ gap: 10, marginBottom: 8 }}>
           <Logo size={38} />
           <span className="serif" style={{ fontSize: "1.5rem", fontWeight: 620 }}>
-            Vital<span style={{ color: "var(--pine)" }}>ens</span>
+            Auscula<span style={{ color: "var(--amber)" }}> Vedastra</span>
           </span>
         </div>
 

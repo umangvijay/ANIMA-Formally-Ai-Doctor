@@ -26,9 +26,10 @@ export default function About() {
                 <Logo size={44} light />
                 <h3 style={{ color: "var(--paper)" }} className="mt-1">The name</h3>
                 <p style={{ color: "rgba(246,241,231,0.85)", fontSize: "0.95rem" }}>
-                  <b>Vital</b> — your vital signs, your vital reports.<br />
-                  <b>Lens</b> — a focused instrument for seeing them clearly.<br /><br />
-                  Not a crystal ball. Not a doctor. A lens.
+                  <b>Auscula</b> — from Latin <i>auscultare</i>, "to listen": the root of
+                  auscultation, how clinicians hear the body's signals.<br />
+                  <b>Vedastra</b> — Sanskrit <i>veda</i> (knowledge) + <i>astra</i> (instrument, star).<br /><br />
+                  Not a crystal ball. Not a doctor. An instrument for listening to what your body is saying.
                 </p>
               </div>
               <div className="card mt-2">

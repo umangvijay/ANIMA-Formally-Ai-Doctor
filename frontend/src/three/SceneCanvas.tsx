@@ -29,6 +29,22 @@ export function usePrefersReducedMotion(): boolean {
   return reduced
 }
 
+/* Light/dark awareness for scene materials — bloom that sings on the dark
+   observatory would wash out the ivory editorial theme. */
+export function useDarkScene(): boolean {
+  const [dark, setDark] = useState(
+    () => document.documentElement.getAttribute("data-theme") === "dark",
+  )
+  useEffect(() => {
+    const obs = new MutationObserver(() => {
+      setDark(document.documentElement.getAttribute("data-theme") === "dark")
+    })
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] })
+    return () => obs.disconnect()
+  }, [])
+  return dark
+}
+
 const OrreryScene = lazy(() => import("./OrreryScene"))
 const DeepScanScene = lazy(() => import("./DeepScanScene"))
 const GardenScene = lazy(() => import("./GardenScene"))

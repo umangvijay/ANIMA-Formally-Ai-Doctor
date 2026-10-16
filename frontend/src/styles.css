@@ -1281,7 +1281,7 @@ footer.site {
 
 /* ---- hero: aurora behind the sky map, glass instruments ---- */
 .hero-console .skymap { z-index: 1; }
-.hero-console > *:not(.aurora):not(.skymap) { position: relative; z-index: 2; }
+.hero-console > *:not(.aurora):not(.skymap):not(.scene-host) { position: relative; z-index: 2; }
 .hero-card { border-radius: 20px; }
 .hero-card, .rack, .cmd, .chip-row .engine-chip, .tier-chips {
   -webkit-backdrop-filter: blur(18px) saturate(1.6);

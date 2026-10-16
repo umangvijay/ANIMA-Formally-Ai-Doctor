@@ -3,7 +3,7 @@ import { Canvas, useFrame } from "@react-three/fiber"
 import { Html, Sparkles, Stars } from "@react-three/drei"
 import { Bloom, EffectComposer } from "@react-three/postprocessing"
 import * as THREE from "three"
-import { useSceneInput } from "./SceneCanvas"
+import { useDarkScene, useSceneInput } from "./SceneCanvas"
 
 /* Body Orrery — the landing hero: six organ bodies orbiting a warm vitals
    core, a starfield of indexed knowledge behind them. Scroll orbits the
@@ -56,6 +56,7 @@ function Orrery() {
   const group = useRef<THREE.Group>(null)
   const cam = useRef({ rot: 0, z: 9.2, y: 0.5 })
   const input = useSceneInput()
+  const dark = useDarkScene()
 
   useFrame(({ camera, clock }, delta) => {
     const g = group.current
@@ -78,15 +79,15 @@ function Orrery() {
         {/* the vitals core */}
         <mesh>
           <sphereGeometry args={[0.55, 48, 48]} />
-          <meshStandardMaterial color="#3a2410" emissive="#e8a24b" emissiveIntensity={2.1} roughness={0.3} />
+          <meshStandardMaterial color="#3a2410" emissive="#e8a24b" emissiveIntensity={dark ? 2.1 : 0.7} roughness={0.3} />
         </mesh>
-        <pointLight color="#e8a24b" intensity={26} distance={18} decay={2} />
+        <pointLight color="#e8a24b" intensity={dark ? 26 : 9} distance={18} decay={2} />
         <Sparkles count={70} scale={[3.2, 3.2, 3.2]} size={2.6} speed={0.4} color="#e8a24b" />
         {/* orbit rings */}
         {ORGANS.map((o) => (
           <mesh key={o.label} rotation={[-Math.PI / 2 + o.tilt, 0, 0]}>
             <torusGeometry args={[o.orbit, 0.0045, 6, 128]} />
-            <meshBasicMaterial color="#4ec9a9" transparent opacity={0.16} />
+            <meshBasicMaterial color="#4ec9a9" transparent opacity={dark ? 0.16 : 0.3} />
           </mesh>
         ))}
         {ORGANS.map((o, i) => (
@@ -95,7 +96,7 @@ function Orrery() {
       </group>
       <Stars radius={70} depth={45} count={2400} factor={3.2} saturation={0} fade speed={0.6} />
       <EffectComposer>
-        <Bloom intensity={0.85} luminanceThreshold={0.22} luminanceSmoothing={0.25} mipmapBlur />
+        <Bloom intensity={dark ? 0.85 : 0.28} luminanceThreshold={dark ? 0.22 : 0.55} luminanceSmoothing={0.25} mipmapBlur />
       </EffectComposer>
     </>
   )
