@@ -60,7 +60,8 @@ function Dust({ dark }: { dark: boolean }) {
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
       <pointsMaterial
-        size={0.035}
+        size={2}
+        sizeAttenuation={false}
         color={dark ? "#8f8a7c" : "#8b877a"}
         transparent
         opacity={dark ? 0.4 : 0.35}
@@ -199,9 +200,9 @@ function Specimen({ dark, focused, focusMarker, onFocusMarker }: {
 
 type Shard = { label: string; query: string; radius: number; speed: number; phase: number; y: number }
 const SHARDS: Shard[] = [
-  { label: "NUTRITION", query: "nutrition diet vitamins", radius: 2.6, speed: 0.32, phase: 0.4, y: 1.9 },
-  { label: "SLEEP", query: "sleep hygiene insomnia", radius: 2.9, speed: 0.26, phase: 2.2, y: -1.7 },
-  { label: "HYDRATION", query: "dehydration oral rehydration", radius: 3.2, speed: 0.22, phase: 4.1, y: 0.2 },
+  { label: "NUTRITION", query: "nutrition diet vitamins", radius: 2.5, speed: 0.32, phase: 0.4, y: 1.15 },
+  { label: "SLEEP", query: "sleep hygiene insomnia", radius: 2.75, speed: 0.26, phase: 2.2, y: -1.25 },
+  { label: "HYDRATION", query: "dehydration oral rehydration", radius: 3.0, speed: 0.22, phase: 4.1, y: 0.2 },
 ]
 
 function KnowledgeShards({ dark }: { dark: boolean }) {
@@ -265,6 +266,21 @@ function Volume() {
     return arr
   }, [])
 
+  // atlas rail: focus a specific organ from the UI (component body — hooks
+  // must never live inside the useFrame animation callback)
+  useEffect(() => {
+    const onFocus = (e: Event) => {
+      const label = String((e as CustomEvent).detail || "")
+      const i = MARKERS.findIndex((m) => m.label === label)
+      if (i >= 0) {
+        focusMarkerRef.current = i
+        focusUntil.current = performance.now() + 3500
+      }
+    }
+    window.addEventListener("vl-focus-organ", onFocus)
+    return () => window.removeEventListener("vl-focus-organ", onFocus)
+  }, [])
+
   useFrame(({ camera, clock }, delta) => {
     const g = group.current
     if (!g) return
@@ -274,20 +290,6 @@ function Volume() {
     )
     g.rotation.x = THREE.MathUtils.damp(g.rotation.x, input.mouse.y * 0.04, 3, delta)
     if (cloud.current) cloud.current.rotation.y = -t * 0.05
-
-    // atlas rail: focus a specific organ from the UI
-    useEffect(() => {
-      const onFocus = (e: Event) => {
-        const label = String((e as CustomEvent).detail || "")
-        const i = MARKERS.findIndex((m) => m.label === label)
-        if (i >= 0) {
-          focusMarkerRef.current = i
-          focusUntil.current = performance.now() + 3500
-        }
-      }
-      window.addEventListener("vl-focus-organ", onFocus)
-      return () => window.removeEventListener("vl-focus-organ", onFocus)
-    }, [])
 
     // click-to-focus: dolly toward the ROI / an organ marker, then release.
     // The volume stays centered on screen; the hero card overlaps only its edge.
@@ -353,8 +355,8 @@ function Volume() {
         <KnowledgeShards dark={dark} />
       </group>
       {/* bioluminescent spores — the garden living inside the scan */}
-      <Sparkles count={90} scale={[9, 5.5, 9]} size={2.2} speed={0.25} color="#2ce6b8" opacity={dark ? 0.5 : 0.28} />
-      <Sparkles count={30} scale={[6, 4, 6]} size={3} speed={0.18} color="#d08a3e" opacity={dark ? 0.35 : 0.2} />
+      <Sparkles count={90} scale={[7, 4.5, 7]} size={2} speed={0.25} color="#2ce6b8" opacity={dark ? 0.5 : 0.28} />
+      <Sparkles count={30} scale={[5, 3.4, 5]} size={2.4} speed={0.18} color="#d08a3e" opacity={dark ? 0.35 : 0.2} />
       <Dust dark={dark} />
       <EffectComposer>
         <Bloom intensity={dark ? 0.55 : 0.18} luminanceThreshold={dark ? 0.3 : 0.62} luminanceSmoothing={0.3} mipmapBlur />
