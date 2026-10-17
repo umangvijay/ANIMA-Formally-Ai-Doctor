@@ -124,28 +124,6 @@ def list_reports(user: User = Depends(get_current_user), db: Session = Depends(g
     return {"reports": out}
 
 
-@router.get("/{report_id}")
-def get_report(report_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    row = db.query(Report).filter(Report.id == report_id, Report.user_id == user.id).first()
-    if not row:
-        raise NotFoundError("Report")
-    analysis = None
-    raw = decrypt(row.analysis_json_enc)
-    if raw:
-        try:
-            analysis = json.loads(raw)
-        except json.JSONDecodeError:
-            analysis = None
-    params = None
-    praw = decrypt(row.params_json_enc)
-    if praw:
-        try:
-            params = json.loads(praw)
-        except json.JSONDecodeError:
-            params = None
-    return {"report": _summary(row), "analysis": analysis, "parameters": params}
-
-
 @router.get("/trends")
 def report_trends(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Per-parameter time series across the user's reports — powers trend charts."""
@@ -180,6 +158,28 @@ def report_trends(user: User = Depends(get_current_user), db: Session = Depends(
             })
     out = {k: v for k, v in series.items() if len(v) >= 1}
     return {"series": out, "reports": len(rows)}
+
+
+@router.get("/{report_id}")
+def get_report(report_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    row = db.query(Report).filter(Report.id == report_id, Report.user_id == user.id).first()
+    if not row:
+        raise NotFoundError("Report")
+    analysis = None
+    raw = decrypt(row.analysis_json_enc)
+    if raw:
+        try:
+            analysis = json.loads(raw)
+        except json.JSONDecodeError:
+            analysis = None
+    params = None
+    praw = decrypt(row.params_json_enc)
+    if praw:
+        try:
+            params = json.loads(praw)
+        except json.JSONDecodeError:
+            params = None
+    return {"report": _summary(row), "analysis": analysis, "parameters": params}
 
 
 @router.delete("/{report_id}")

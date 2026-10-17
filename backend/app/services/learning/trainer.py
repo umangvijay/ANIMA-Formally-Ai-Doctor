@@ -24,28 +24,25 @@ BASE_MODEL = get_settings().local_text_model  # google/flan-t5-base by default
 
 
 def prepare_dataset(db: Session, min_pairs: int = 40) -> dict:
-    """Export DPO pairs to a TRL-ready JSONL file."""
-    from app.services.learning.feedback import export_dpo_pairs
+    """Build the training JSONL from REAL positive-feedback chat history.
 
-    export = export_dpo_pairs(db)
-    pairs = export.get("pairs", []) if isinstance(export, dict) else []
+    (prompt, chosen) supervised pairs — the earlier version assumed the DPO
+    export contained text pairs, but it only writes reference metadata and a
+    count, which also crashed this pipeline (iterating an int)."""
+    from app.services.learning.feedback import export_sft_pairs
+
+    pairs = export_sft_pairs(db)
     out_dir = Path(get_settings().data_dir) / "training"
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d_%H%M%S")
-    path = out_dir / f"dpo_{stamp}.jsonl"
+    path = out_dir / f"sft_{stamp}.jsonl"
     written = 0
     with path.open("w") as f:
         for p in pairs:
-            prompt, chosen, rejected = p.get("prompt"), p.get("chosen"), p.get("rejected")
-            if not (prompt and chosen and rejected):
-                continue
-            f.write(json.dumps({
-                "prompt": str(prompt)[:3000],
-                "chosen": str(chosen)[:4000],
-                "rejected": str(rejected)[:4000],
-            }) + "\n")
+            f.write(json.dumps({"prompt": p["prompt"], "chosen": p["chosen"]}) + "\n")
             written += 1
-    return {"path": str(path), "pairs": written, "sufficient": written >= min_pairs}
+    return {"path": str(path), "pairs": written, "sufficient": written >= min_pairs,
+            "kind": "sft_v1 (positive-feedback supervised pairs)"}
 
 
 def _lora_available() -> bool:

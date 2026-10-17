@@ -113,3 +113,44 @@ class FeedbackSummarizer(threading.Thread):
                 logger.info("bandit stats: %s", json.dumps(stats), extra={"component": "rl"})
             except Exception:
                 pass
+
+
+def export_sft_pairs(db: Session, limit: int = 500) -> list[dict]:
+    """Build REAL supervised fine-tuning pairs from encrypted chat history.
+
+    For every assistant message that received a 👍, the prompt is the user
+    message immediately before it in the same thread. This produces
+    (prompt, chosen) text pairs — the honest equivalent of DPO given that the
+    system stores a single answer per message (true DPO contrast pairs would
+    require persisting rejected candidates at answer time)."""
+    from app.core.crypto import decrypt
+    from app.db.models import ChatMessage
+
+    rows = (
+        db.query(Feedback)
+        .filter(Feedback.rating >= 1)
+        .order_by(Feedback.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+    pairs: list[dict] = []
+    for fb in rows:
+        msg = db.query(ChatMessage).filter(ChatMessage.id == fb.message_id).first()
+        if not msg or msg.role != "assistant":
+            continue
+        prev_user = (
+            db.query(ChatMessage)
+            .filter(ChatMessage.thread_id == msg.thread_id, ChatMessage.role == "user")
+            .order_by(ChatMessage.created_at.desc())
+            .first()
+        )
+        # the user message must precede this answer
+        if not prev_user or (msg.created_at and prev_user.created_at and prev_user.created_at > msg.created_at):
+            continue
+        chosen = decrypt(msg.content_enc) or ""
+        prompt = decrypt(prev_user.content_enc) or ""
+        if len(chosen.strip()) < 40 or len(prompt.strip()) < 8:
+            continue
+        pairs.append({"prompt": prompt[:3000], "chosen": chosen[:4000],
+                      "provider": fb.provider, "message_id": fb.message_id})
+    return pairs

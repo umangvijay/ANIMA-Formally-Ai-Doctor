@@ -191,18 +191,17 @@ class WebEvidence:
                 "https://clinicaltrials.gov/api/v2/studies",
                 params={
                     "query.term": query,
-                    "filter.advanced": "AREA[StartDate]RANGE[2024-01-01,MAX]",
                     "pageSize": max(3, min(10, max_items)),
-                    "fields": "protocolSection.identificationModule,protocolSection.statusModule,protocolSection.briefSummary",
                     "sort": "StartDate:desc",
                 },
                 timeout=15,
             )
             studies = (resp.json() or {}).get("studies", [])
             for st in studies:
-                ident = (st.get("protocolSection") or {}).get("identificationModule") or {}
-                status = ((st.get("protocolSection") or {}).get("statusModule") or {}).get("overallStatus", "")
-                summary = (st.get("protocolSection") or {}).get("briefSummary") or ""
+                proto = st.get("protocolSection") or {}
+                ident = proto.get("identificationModule") or {}
+                status = (proto.get("statusModule") or {}).get("overallStatus", "")
+                summary = (proto.get("briefSummary") or (proto.get("descriptionModule") or {}).get("briefSummary", "")) or ""
                 nct = ident.get("nctId", "")
                 items.append(EvidenceItem(
                     title=f"{ident.get('briefTitle', 'Trial')[:120]} ({status})",

@@ -37,7 +37,13 @@ export default function Home() {
       if (Date.now() - last < 700) return
       last = Date.now()
       setOrgan({ name, loading: true, snippets: [] })
-      fetch(`/api/knowledge/lookup?q=${encodeURIComponent(name)}`)
+      const QUERY: Record<string, string> = {
+        HEART: "cardiac chest pain blood pressure",
+        LUNGS: "asthma breathing respiration",
+        LIVER: "liver function jaundice",
+        BRAIN: "headache migraine neurological",
+      }
+      fetch(`/api/knowledge/lookup?q=${encodeURIComponent(QUERY[name] || name)}`)
         .then((r) => r.json())
         .then((d) => { if (!dead) setOrgan({ name, loading: false, snippets: d.snippets || [] }) })
         .catch(() => { if (!dead) setOrgan({ name, loading: false, snippets: [] }) })

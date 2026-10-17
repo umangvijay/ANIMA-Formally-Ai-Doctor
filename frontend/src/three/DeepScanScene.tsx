@@ -172,6 +172,17 @@ function Specimen({ dark, focused, focusMarker, onFocusMarker }: {
             <sphereGeometry args={[0.06, 16, 16]} />
             <meshBasicMaterial color={m.color} />
           </mesh>
+          {/* generous invisible hit target — the visible dot is only ~10px */}
+          <mesh
+            onClick={(e) => {
+              e.stopPropagation()
+              onFocusMarker(i)
+              window.dispatchEvent(new CustomEvent("vl-organ", { detail: m.label }))
+            }}
+          >
+            <sphereGeometry args={[0.22, 8, 8]} />
+            <meshBasicMaterial visible={false} />
+          </mesh>
           <Html center distanceFactor={9} style={{ pointerEvents: "none" }}>
             <span className={`scene-tag ${focused && focusMarker === i ? "pop" : ""}`} style={{ color: dark ? undefined : "#3a3c40" }}>{m.label}</span>
           </Html>

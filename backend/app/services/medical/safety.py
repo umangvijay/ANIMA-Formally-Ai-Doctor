@@ -29,7 +29,7 @@ EMERGENCY_PATTERNS: list[tuple[str, str]] = [
     (r"बेहोश|behosh\s*(ho|gaya)|hosh\s*(uda|gaya)|behos\b", "altered consciousness"),
     (r"बहुत\s*खून|khoon\s*(beh|nikal|aa)\s*raha|blood\s*(aa|nikal)\s*raha", "severe bleeding"),
     (r"दौरा\s*pada|daura\s*(pada|pad gaya)|marori|jhatke\b.*seizure", "seizure"),
-    (r"आत्महत्या|atmahatya|aatmahatya|khud\s*kushi|khudkushi|jaan\s*de\s*(na|dni|dena)\s*cha", "mental health crisis"),
+    (r"आत्महत्या|आत्म\s*घात|खुदकुशी|खुद\s*कुशी|सुसाइड|जीने\s*का\s*मन\s*नहीं|जीना\s*नहीं\s*चाहत|मरना\s*चाहत|मौत\s*चाहत|खुद\s*को\s*नुकसान|khud\s*kushi|khudkushi|atmahatya|aatmahatya|jaan\s*de\s*(na|dni|dena)\s*cha|marna\s*chaht|jeene\s*ka\s*man\s*nahi|khud\s*ko\s*nuksan|suicide\s*karna\s*cha", "mental health crisis"),
     (r"zeher\s*kha|dawa(s?)\s*(zyada|over)\s*kha|overdose\s*ho\s*gaya", "poisoning/overdose"),
 ]
 

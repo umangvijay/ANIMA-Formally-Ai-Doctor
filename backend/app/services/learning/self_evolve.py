@@ -145,15 +145,19 @@ def run_evolution() -> dict:
         _log_event("evolver", "info", "no new items reachable", auto_repaired=False)
         return {"ingested": 0, "novel": 0, "reachable": False}
 
-    # novelty detection
+    # novelty detection — the threshold adapts to the embedding backend:
+    # hashed n-gram vectors carry weak semantics (unrelated texts score low
+    # similarity), so a fixed 0.55 cut would flag EVERYTHING as novel on Tier 3.
     novel: list[dict] = []
     if centroid is not None:
+        backend = embeddings.status().get("backend", "hashing")
+        threshold = 0.55 if backend in ("sentence-transformers", "hf-api") else 0.78
         texts = [i["content"][:1200] for i in items]
         vecs = embeddings.embed(texts)
         for item, v in zip(items, vecs):
             cos = float(v @ centroid)
             item["novelty"] = round(1.0 - cos, 3)
-            if item["novelty"] > 0.55:
+            if item["novelty"] > threshold:
                 novel.append(item)
     else:
         novel = items[:8]

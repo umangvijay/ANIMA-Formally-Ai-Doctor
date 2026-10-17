@@ -10,6 +10,28 @@ from app.core.config import get_settings
 from app.core.logging import logger
 
 
+
+# International→US ingredient names: FDA data uses USAN spellings, so
+# "paracetamol" (UK/India) must resolve to "acetaminophen" or the lookup 404s.
+_SYNONYMS = {
+    "paracetamol": "acetaminophen",
+    "calpol": "acetaminophen",
+    "dolo": "acetaminophen",
+    "crocin": "acetaminophen",
+    "saridon": "acetaminophen",
+    "combiflam": "ibuprofen",
+    "brufen": "ibuprofen",
+    "augmentin": "amoxicillin",
+    "meftal": "mefenamic acid",
+    "aspirin": "aspirin",
+}
+
+
+def _synonym(drug: str) -> str:
+    d = (drug or "").strip().lower()
+    return _SYNONYMS.get(d, drug)
+
+
 class OpenFDA:
     def __init__(self) -> None:
         self._cache: dict[str, tuple[float, object]] = {}
@@ -54,7 +76,7 @@ class OpenFDA:
     def drug_label(self, drug: str) -> dict | None:
         return self._get(
             "/drug/label.json",
-            {"search": f'openfda.generic_name:"{drug}" OR openfda.brand_name:"{drug}"'},
+            {"search": f'openfda.generic_name:"{_synonym(drug)}" OR openfda.brand_name:"{_synonym(drug)}"'},
             f"label:{drug.lower()}",
         )
 
