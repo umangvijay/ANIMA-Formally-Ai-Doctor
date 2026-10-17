@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react"
 import { Link, NavLink, useNavigate } from "react-router-dom"
 import { useAuth } from "../lib/hooks"
+
+async function apiGet(path: string) {
+  const r = await fetch(path, { headers: { Authorization: `Bearer ${localStorage.getItem("vl_at") || ""}` } })
+  if (!r.ok) throw new Error(String(r.status))
+  return r.json()
+}
 import { useApiStatus, useTheme } from "../lib/theme"
 import { LANGS, t, useLang } from "../lib/i18n"
 import { Icon, Logo } from "./ui"
@@ -10,6 +16,8 @@ export function SiteNav() {
   const { theme, toggle } = useTheme()
   const { online, checked } = useApiStatus()
   const { lang, set } = useLang()
+  const [bellOpen, setBellOpen] = useState(false)
+  const [notifications, setNotifications] = useState<{ notifications: any[]; unread: number } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -18,6 +26,22 @@ export function SiteNav() {
   useEffect(() => {
     setMenuOpen(false)
   }, [navigate])
+
+  useEffect(() => {
+    if (!user) return
+    const load = () => apiGet("/api/notifications").then(setNotifications).catch(() => {})
+    load()
+    const t = setInterval(load, 60000)
+    return () => clearInterval(t)
+  }, [user])
+
+  async function openBell() {
+    setBellOpen((o) => !o)
+    if (!bellOpen && notifications?.unread) {
+      await fetch("/api/notifications/read", { method: "POST", headers: { Authorization: `Bearer ${localStorage.getItem("vl_at") || ""}` } }).catch(() => {})
+      setNotifications((n) => (n ? { ...n, unread: 0 } : n))
+    }
+  }
 
   // auto-hide on scroll down, reveal on scroll up
   useEffect(() => {
@@ -64,6 +88,28 @@ export function SiteNav() {
             {checked && (
               <span className={`api-dot ${online ? "" : "off"}`} title={online ? "Connected to the Auscula API" : "API unreachable — answers won't generate"}>
                 <span className="dot" /> {online ? "live" : "offline"}
+              </span>
+            )}
+            {user && (
+              <span className="bell">
+                <button className="chip" onClick={openBell} aria-label="Notifications" title="Notifications" style={{ padding: "8px 11px" }}>
+                  🔔
+                </button>
+                {!!notifications?.unread && <span className="bell-badge">{notifications.unread}</span>}
+                {bellOpen && (
+                  <div className="bell-menu">
+                    {(notifications?.notifications || []).length === 0 && (
+                      <div className="bell-item small">No notifications — all quiet.</div>
+                    )}
+                    {(notifications?.notifications || []).slice(0, 8).map((n) => (
+                      <div key={n.id} className={`bell-item ${n.read ? "" : "unread"}`}>
+                        <b>{n.title}</b>
+                        <div className="small">{n.body}</div>
+                        <div className="small">{new Date(n.created_at).toLocaleString()}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </span>
             )}
             <button className="chip theme-word" onClick={toggle} aria-label="Toggle dark mode" title="Switch theme" style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px" }}>

@@ -194,6 +194,21 @@ function AnalysisView({ data }: { data: { report: ReportSummary; analysis: Analy
               </span>
               <button className="btn outline small" onClick={() => window.print()} title="Print or save as PDF">⎙ PDF</button>
               <a className="btn outline small" href={`/api/reports/${report.id}/export`} download>↓ .md</a>
+              <button className="btn outline small" title="Create a 7-day read-only link for your doctor"
+                onClick={async (e) => {
+                  const b = e.currentTarget
+                  try {
+                    const r = await fetch("/api/reports/share", { method: "POST",
+                      headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("vl_at") || ""}` },
+                      body: JSON.stringify({ report_id: report.id, days: 7 }) })
+                    const d = await r.json()
+                    if (d.url) {
+                      await navigator.clipboard?.writeText(d.url).catch(() => {})
+                      b.textContent = "✓ link copied"
+                      setTimeout(() => { b.textContent = "Share" }, 2500)
+                    } else { b.textContent = "failed" }
+                  } catch { b.textContent = "failed" }
+                }}>Share</button>
             </div>
           </div>
           {analysis.headline && <h3 className="serif mt-2" style={{ fontSize: "1.35rem" }}>{analysis.headline}</h3>}

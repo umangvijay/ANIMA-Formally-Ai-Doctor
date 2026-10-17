@@ -4,6 +4,8 @@ import { CountUp, Icon, Reveal, TiltCard, TriageBadge, Aurora, VitalSkyMap, Vita
 import { md } from "../lib/hooks"
 import { t, useLang } from "../lib/i18n"
 import { SceneCanvas, sweepStore, usePrefersReducedMotion, useWebGlOk, type SweepSpeed } from "../three/SceneCanvas"
+import { getUser } from "../lib/api"
+import { BodyConsole } from "../components/BodyConsole"
 
 type DemoResult = {
   answer_md: string
@@ -63,8 +65,9 @@ export default function Home() {
           {sceneOn ? <SweepControl /> : null}
           <EngineChip />
         </div>
+        <AtlasRail />
         <div className="hero-body top">
-          <div className="hero-card glass-hero compact">
+          {getUser() ? <BodyConsole /> : <div className="hero-card glass-hero compact">
             <div className="hc-eyebrow"><span className="pulse" /> {t("hero.eyebrow")}</div>
             <h1>{t("hero.h1a")} <em className="accent">{t("hero.h1b")}</em></h1>
             <p className="lead" style={{ fontSize: "1rem" }}>{t("hero.lead")}</p>
@@ -77,7 +80,7 @@ export default function Home() {
             <div className="hc-caption">
               8 subsystems active · guardrails on · AES-256-GCM · drag the scan · click the amber flag
             </div>
-          </div>
+          </div>}
         </div>
         <div className="scroll-hint" aria-hidden>
           <span>scroll</span>
@@ -237,6 +240,31 @@ export default function Home() {
 
       <SectionHud />
     </>
+  )
+}
+
+const ATLAS: { label: string; organ: string; query: string }[] = [
+  { label: "CARDIAC", organ: "HEART", query: "cardiac chest pain blood pressure" },
+  { label: "NEURAL", organ: "BRAIN", query: "headache migraine neurological" },
+  { label: "METABOLIC", organ: "LIVER", query: "hba1c glucose diabetes thyroid" },
+  { label: "PULMONARY", organ: "LUNGS", query: "asthma breathing respiration" },
+]
+
+/* AtlasRail — the body-system navigator: flies the camera to the organ and
+   opens its real indexed knowledge card. V1 of the Anatomical Atlas. */
+function AtlasRail() {
+  return (
+    <div className="atlas-rail" role="navigation" aria-label="Body systems">
+      <span className="rail-label">atlas ·</span>
+      {ATLAS.map((a) => (
+        <button key={a.label} onClick={() => {
+          window.dispatchEvent(new CustomEvent("vl-focus-organ", { detail: a.organ }))
+          setTimeout(() => window.dispatchEvent(new CustomEvent("vl-organ", { detail: a.organ })), 500)
+        }}>
+          {a.label}
+        </button>
+      ))}
+    </div>
   )
 }
 

@@ -28,6 +28,10 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
   )
 
   const filtered = cmds.filter((c) => (c.label + c.hint).toLowerCase().includes(q.trim().toLowerCase()))
+  const askCandidate = q.trim().length >= 8
+    ? { label: `Ask Auscula: “${q.trim().slice(0, 42)}…”`, hint: "send straight to the engine", run: () => nav(`/app/chat?q=${encodeURIComponent(q.trim())}`) }
+    : null
+  const options = askCandidate ? [askCandidate, ...filtered] : filtered
 
   useEffect(() => {
     if (open) {
@@ -54,17 +58,17 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
           value={q}
           onChange={(e) => { setQ(e.target.value); setIdx(0) }}
           onKeyDown={(e) => {
-            if (e.key === "ArrowDown") { e.preventDefault(); setIdx((i) => Math.min(i + 1, filtered.length - 1)) }
+            if (e.key === "ArrowDown") { e.preventDefault(); setIdx((i) => Math.min(i + 1, options.length - 1)) }
             else if (e.key === "ArrowUp") { e.preventDefault(); setIdx((i) => Math.max(i - 1, 0)) }
-            else if (e.key === "Enter" && filtered[idx]) { filtered[idx].run(); onClose() }
+            else if (e.key === "Enter" && options[idx]) { options[idx].run(); onClose() }
             else if (e.key === "Escape") onClose()
           }}
         />
         <div className="cmdk-list">
-          {filtered.length === 0 && <div className="small" style={{ padding: "10px 14px" }}>No matching command.</div>}
-          {filtered.map((c, i) => (
+          {options.length === 0 && <div className="small" style={{ padding: "10px 14px" }}>No matching command.</div>}
+          {options.map((c, i) => (
             <button
-              key={c.id}
+              key={c.label}
               className={`cmdk-item ${i === idx ? "on" : ""}`}
               onMouseEnter={() => setIdx(i)}
               onClick={() => { c.run(); onClose() }}

@@ -109,6 +109,32 @@ export function Settings() {
           )}
         </div>
 
+        <SecurityCard />
+
+        <div className="card" style={{ gridColumn: "1 / -1" }}>
+          <h3 className="serif" style={{ marginTop: 0 }}>Imports & exports</h3>
+          <div className="row">
+            <a className="btn outline small" href="/api/me/appointment-pack" download>↓ Appointment pack (.md)</a>
+            <label className="btn outline small" style={{ cursor: "pointer" }}>
+              ↑ Import wearables CSV
+              <input type="file" accept=".csv" className="hide" onChange={async (e) => {
+                const f = e.target.files?.[0]
+                if (!f) return
+                const fd = new FormData()
+                fd.append("file", f)
+                try {
+                  const r = await fetch("/api/reports/wearables-csv", { method: "POST", headers: { Authorization: `Bearer ${localStorage.getItem("vl_at") || ""}` }, body: fd })
+                  const d: any = await r.json()
+                  if (d.ok) window.alert(`Imported ${d.points} readings across ${d.parameters} parameters.`)
+                  else window.alert(d?.error?.message || "Import failed")
+                } catch { window.alert("Import failed") }
+                e.target.value = ""
+              }} />
+            </label>
+          </div>
+          <p className="small mt-1" style={{ margin: 0 }}>Apple Health / Google Fit style CSV with columns: date, parameter, value[, unit]. Values join your trend system.</p>
+        </div>
+
         <div className="card" style={{ gridColumn: "1 / -1" }}>
           <h3 className="serif" style={{ marginTop: 0 }}>Family profiles</h3>
           <p className="muted small" style={{ margin: "4px 0 12px" }}>
@@ -141,6 +167,112 @@ export function Settings() {
 }
 
 export default Settings
+
+function SecurityCard() {
+  const [sessions, setSessions] = useState<any>(null)
+  const [enrol, setEnrol] = useState<{ secret: string; otpauth: string } | null>(null)
+  const [code, setCode] = useState("")
+  const [keys, setKeys] = useState<any[]>([])
+  const [newKey, setNewKey] = useState<string | null>(null)
+  const [msg, setMsg] = useState("")
+
+  async function reload() {
+    const s = await api<any>("/api/account/sessions").catch(() => null)
+    setSessions(s)
+    const kk = await api<any>("/api/account/api-keys").catch(() => null)
+    if (kk) setKeys(kk.keys)
+  }
+  useEffect(() => { reload() }, [])
+
+  async function init2fa() {
+    try {
+      setEnrol(await api("/api/account/2fa/init", { method: "POST", body: "{}" }))
+    } catch (e: any) { setMsg(e.message) }
+  }
+  async function confirm2fa() {
+    try {
+      await api("/api/account/2fa/confirm", { method: "POST", body: JSON.stringify({ code }) })
+      setMsg("Two-factor enabled ✓"); setEnrol(null); setCode(""); reload()
+    } catch (e: any) { setMsg(e.message) }
+  }
+  async function disable2fa() {
+    try {
+      await api("/api/account/2fa/disable", { method: "POST", body: JSON.stringify({ code }) })
+      setMsg("Two-factor disabled"); setCode(""); reload()
+    } catch (e: any) { setMsg(e.message) }
+  }
+  async function revokeAll() {
+    await api("/api/account/sessions/revoke-all", { method: "POST", body: "{}" }).catch(() => {})
+    setMsg("All other sessions revoked — sign in again on other devices.")
+    reload()
+  }
+  async function createKey() {
+    try {
+      const d = await api<any>("/api/account/api-keys", { method: "POST", body: JSON.stringify({ label: "default" }) })
+      setNewKey(d.key); reload()
+    } catch (e: any) { setMsg(e.message) }
+  }
+
+  return (
+    <div className="card" style={{ gridColumn: "1 / -1" }}>
+      <h3 className="serif" style={{ marginTop: 0 }}>Security</h3>
+      {msg && <p className="form-ok">{msg}</p>}
+      <div className="grid cols-2 mt-1">
+        <div>
+          <b style={{ fontSize: "0.92rem" }}>Two-factor authentication</b>
+          {sessions?.two_factor_enabled ? (
+            <div className="mt-1">
+              <p className="small" style={{ margin: "0 0 6px" }}>Active. Enter a code to disable.</p>
+              <div className="row">
+                <input style={{ maxWidth: 120 }} value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" inputMode="numeric" />
+                <button className="btn outline small" onClick={disable2fa}>Disable</button>
+              </div>
+            </div>
+          ) : enrol ? (
+            <div className="mt-1">
+              <p className="small" style={{ margin: "0 0 6px" }}>
+                Add this secret to your authenticator app, then enter the current code:
+              </p>
+              <div className="mono small" style={{ background: "var(--paper-2)", padding: "6px 10px", borderRadius: 8, wordBreak: "break-all" }}>{enrol.secret}</div>
+              <div className="small mt-1" style={{ wordBreak: "break-all" }}>{enrol.otpauth}</div>
+              <div className="row mt-1">
+                <input style={{ maxWidth: 120 }} value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" inputMode="numeric" />
+                <button className="btn primary small" onClick={confirm2fa}>Confirm & enable</button>
+              </div>
+            </div>
+          ) : (
+            <button className="btn outline small mt-1" onClick={init2fa}>Set up 2FA (authenticator app)</button>
+          )}
+          <div className="mt-3">
+            <b style={{ fontSize: "0.92rem" }}>Active sessions</b>
+            {(sessions?.sessions || []).slice(0, 4).map((s2: any, i: number) => (
+              <div key={i} className="kv"><span className="val small">{s2.ip}</span><span className="small">{s2.at ? new Date(s2.at).toLocaleString() : ""}</span></div>
+            ))}
+            <button className="btn outline small mt-1" onClick={revokeAll}>Revoke all sessions</button>
+          </div>
+        </div>
+        <div>
+          <div className="spread">
+            <b style={{ fontSize: "0.92rem" }}>Developer API keys</b>
+            <button className="btn outline small" onClick={createKey}>+ Generate key</button>
+          </div>
+          <p className="small" style={{ margin: "4px 0 8px" }}>
+            <span className="mono">POST /api/v1/ask</span> with header <span className="mono">X-API-Key</span> — 200 calls/day per key.
+          </p>
+          {newKey && (
+            <div className="mono small" style={{ background: "var(--amber-soft)", padding: "8px 10px", borderRadius: 8, wordBreak: "break-all", marginBottom: 8 }}>
+              {newKey} <b>— copy it now, it is never shown again.</b>
+            </div>
+          )}
+          {keys.map((k) => (
+            <div key={k.id} className="kv"><span className="val mono small">{k.prefix}… {k.label}</span><span className="small">{new Date(k.created_at).toLocaleDateString()}</span></div>
+          ))}
+          {keys.length === 0 && <p className="small">No keys yet.</p>}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 type FamilyProfile = { id: string; name: string; age: string; sex: string; conditions: string }
 

@@ -14,7 +14,7 @@ from app.core.config import get_settings
 from app.core.crypto import decrypt, encrypt
 from app.core.errors import ApiError, NotFoundError
 from app.db.database import get_db
-from app.db.models import Report, User
+from app.db.models import Notification, Report, User
 from app.services import accounts
 from app.services.medical.report_engine import analyze_report
 
@@ -81,6 +81,36 @@ async def upload_and_analyze(
         db.delete(row)
         db.commit()
         raise ApiError(500, "analysis_failed", f"Analysis failed: {str(e)[:200]}") from e
+
+    # anomaly alerts: flag significant parameter shifts vs the user's history
+    try:
+        prev_params = {}
+        for prev in db.query(Report).filter(Report.user_id == user.id, Report.id != row.id).order_by(Report.created_at.desc()).limit(10).all():
+            praw = decrypt(prev.params_json_enc)
+            try:
+                for pm in (json.loads(praw) if praw else []):
+                    prev_params.setdefault(str(pm.get("name", "")).strip(), float(pm.get("value")))
+            except json.JSONDecodeError:
+                continue
+        alerts = []
+        for prm in result.parameters:
+            name, value = str(prm.get("name", "")).strip(), prm.get("value")
+            try:
+                value = float(value)
+            except (TypeError, ValueError):
+                continue
+            base = prev_params.get(name)
+            if base and base != 0 and abs(value - base) / max(0.001, abs(base)) >= 0.2:
+                direction = "up" if value > base else "down"
+                alerts.append(f"{name}: {base:g} → {value:g} ({direction})")
+        if alerts:
+            db.add(Notification(
+                user_id=user.id, kind="anomaly", title="Significant change in your latest report",
+                body="; ".join(alerts[:4])[:580],
+            ))
+            db.commit()
+    except Exception:
+        pass
 
     return {
         "report": _summary(row),

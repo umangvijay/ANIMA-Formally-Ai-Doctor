@@ -79,3 +79,5 @@ def send_password_reset(to: str, token: str) -> bool:
 def send_contact_notification(name: str, email: str, subject: str, message: str) -> bool:
     body = f"<b>{name}</b> ({email}) wrote under \u201c{subject}\u201d:<br><br>{message[:3000]}"
     return send_email(get_settings().founder_email, f"Auscula contact: {subject}", _wrap("New contact message", body))
+
+

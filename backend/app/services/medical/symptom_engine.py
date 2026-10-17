@@ -79,6 +79,25 @@ def _fallback_shape(parsed: dict | None, answer_text: str, focus: str) -> dict:
     return base
 
 
+
+async def _verify_citation_links(evidence_out: list) -> list:
+    """Citation hygiene: HEAD-check cited URLs (bounded to 4, best-effort)."""
+    import httpx as _hx
+
+    out = []
+    for ev in evidence_out[:4]:
+        url = ev.get("url") if isinstance(ev, dict) else None
+        if not url or not str(url).startswith("http"):
+            continue
+        try:
+            async with _hx.AsyncClient(timeout=6, follow_redirects=True) as client:
+                r = await client.head(url)
+                out.append({"url": url, "ok": r.status_code < 400, "status": r.status_code})
+        except Exception:
+            out.append({"url": url, "ok": False, "status": 0})
+    return out
+
+
 async def analyze(query: str, history: list[dict] | None = None,
                   profile: dict | None = None, user_id: str | None = None) -> SymptomResult:
     t0 = time.time()
@@ -224,10 +243,19 @@ async def analyze(query: str, history: list[dict] | None = None,
         query, retrieval.context_text, web_block, history_block, fda_block, profile_block
     )
     # inject the person's message wrapped as data (injection resistance)
+    # language matching: if the person writes Hindi/Devanagari or Hinglish,
+    # instruct the model to answer in the same language (cloud tiers).
+    reply_lang = ""
+    if re.search(r"[\u0900-\u097F]", query):
+        reply_lang = "\nLANGUAGE: Reply in Hindi (Devanagari script). Keep medical terms bilingual where useful."
+    elif re.search(r"\b(mujhe|mera|hai|nahi|kya|kaise|dard|bukhar|sar|pet|kamzor)\b", query.lower()):
+        reply_lang = "\nLANGUAGE: Reply in Hinglish (Roman-script Hindi mixed with English medical terms)."
     messages = [{"role": "user", "content": user_prompt.replace(
         f"PERSON'S MESSAGE:\n{query}",
         f"PERSON'S MESSAGE:\n{build_safe_user_text(query)}",
     )}]
+    if reply_lang:
+        messages[0]["content"] += reply_lang
     # prompt-version A/B: a small bandit picks the chat system variant (cloud tiers)
     prompt_arm = "base"
     try:
@@ -318,6 +346,13 @@ async def analyze(query: str, history: list[dict] | None = None,
         }
     }
 
+    link_checks: list = []
+    if web_evs:
+        try:
+            link_checks = await _verify_citation_links(evidence_out)
+        except Exception:
+            link_checks = []
+
     cited = shape.get("cited") or []
     cited_evidence = []
     for idx in cited:
@@ -349,6 +384,7 @@ async def analyze(query: str, history: list[dict] | None = None,
             "confidence": shape.get("confidence"),
             **guard_meta,
             "verification": verification,
+            "link_checks": link_checks,
             "prompt_arm": prompt_arm,
         },
         disclaimer=safety.DISCLAIMER_AI,

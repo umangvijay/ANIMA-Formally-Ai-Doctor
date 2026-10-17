@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { Link } from "react-router-dom"
 import { Icon, TierBadge, TriageBadge, VitalTrace } from "../../components/ui"
 import { api, getUser, streamChat } from "../../lib/api"
@@ -36,6 +37,7 @@ export function Chat() {
   const [listening, setListening] = useState(false)
   const recogRef = useRef<any>(null)
   const [digest, setDigest] = useState<any>(null)
+  const [params, setParams] = useSearchParams()
   const bottom = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const abortedRef = useRef(false)
@@ -65,6 +67,17 @@ export function Chat() {
     return () => window.removeEventListener("vl-family-change", applyFamily)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // deep link: /app/chat?q=... (⌘K "Ask Auscula") — send once on arrival
+  const q = params.get("q")
+  useEffect(() => {
+    if (q && q.trim().length >= 4) {
+      setInput(q)
+      setParams({}, { replace: true })
+      setTimeout(() => send(q), 400)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q])
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth" })

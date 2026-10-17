@@ -42,6 +42,7 @@ class SignupIn(BaseModel):
 class LoginIn(BaseModel):
     email: EmailStr
     password: str = Field(max_length=128)
+    code: str = Field(default="", max_length=8)
 
 
 class RefreshIn(BaseModel):
@@ -104,6 +105,15 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
         raise AuthError("Incorrect email or password")
     if not user.is_active:
         raise AuthError("Account disabled")
+    if user.two_factor_enabled:
+        from app.core.totp import verify as totp_verify
+        from app.db.models import TwoFactor
+
+        row = db.query(TwoFactor).filter(TwoFactor.user_id == user.id).first()
+        if not body.code:
+            raise ApiError(401, "two_factor_required", "Enter the 6-digit code from your authenticator app.")
+        if not row or not totp_verify(row.secret, body.code):
+            raise AuthError("Invalid two-factor code")
     _audit(db, user.id, "login", client_ip(request))
     db.commit()
     return _token_pair(db, user)

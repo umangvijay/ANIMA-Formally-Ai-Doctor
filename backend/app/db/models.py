@@ -41,6 +41,7 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(200), default="")
     role: Mapped[str] = mapped_column(String(20), default="user")
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    two_factor_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     plan: Mapped[str] = mapped_column(String(20), default="free")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     profile_json: Mapped[dict] = mapped_column(JSON, default=dict)  # age, sex, conditions (encrypted at app layer when written via API? kept minimal)
@@ -248,3 +249,62 @@ class TrainingRun(Base):
     eval_after: Mapped[float | None] = mapped_column(Float, nullable=True)
     detail: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class DailyCheckIn(Base):
+    """One-tap daily symptom check-in — the longitudinal signal behind streaks,
+    the Body Console and the weekly email digest."""
+    __tablename__ = "daily_checkins"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    user_id: Mapped[str] = mapped_column(String(32), index=True)
+    day: Mapped[str] = mapped_column(String(10), index=True)  # YYYY-MM-DD UTC
+    feeling: Mapped[str] = mapped_column(String(12))  # better | same | worse
+    note: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Notification(Base):
+    """In-app notifications: anomaly alerts, digest notices, system events."""
+    __tablename__ = "notifications"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    user_id: Mapped[str] = mapped_column(String(32), index=True)
+    kind: Mapped[str] = mapped_column(String(24))  # anomaly | info | system
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(String(600), default="")
+    read: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class ShareLink(Base):
+    """Expiring read-only links to share a report with a real doctor."""
+    __tablename__ = "share_links"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    report_id: Mapped[str] = mapped_column(String(32), index=True)
+    owner_id: Mapped[str] = mapped_column(String(32), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class ApiKey(Base):
+    """Developer API keys for the public /api/v1 endpoints."""
+    __tablename__ = "api_keys"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    owner_id: Mapped[str] = mapped_column(String(32), index=True)
+    label: Mapped[str] = mapped_column(String(80), default="")
+    key_hash: Mapped[str] = mapped_column(String(64), index=True)
+    prefix: Mapped[str] = mapped_column(String(12), default="")  # shown in the UI
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False)
+    calls_today: Mapped[int] = mapped_column(Integer, default=0)
+    calls_day: Mapped[str] = mapped_column(String(10), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class TwoFactor(Base):
+    """TOTP two-factor enrolment (RFC 6238, stdlib implementation)."""
+    __tablename__ = "two_factor"
+    user_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    secret: Mapped[str] = mapped_column(String(64))  # base32
+    confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Canvas, useFrame } from "@react-three/fiber"
 import { Html, Instance, Instances, MeshDistortMaterial, Sparkles } from "@react-three/drei"
 import { Bloom, EffectComposer } from "@react-three/postprocessing"
@@ -249,6 +249,7 @@ function Volume() {
   const dark = useDarkScene()
   const [focused, setFocused] = useState(false)
   const [focusMarker, setFocusMarker] = useState<number | null>(null)
+  const focusMarkerRef = useRef<number | null>(null)
   const focusUntil = useRef(0)
   const roiY = 0.42
 
@@ -274,13 +275,28 @@ function Volume() {
     g.rotation.x = THREE.MathUtils.damp(g.rotation.x, input.mouse.y * 0.04, 3, delta)
     if (cloud.current) cloud.current.rotation.y = -t * 0.05
 
+    // atlas rail: focus a specific organ from the UI
+    useEffect(() => {
+      const onFocus = (e: Event) => {
+        const label = String((e as CustomEvent).detail || "")
+        const i = MARKERS.findIndex((m) => m.label === label)
+        if (i >= 0) {
+          focusMarkerRef.current = i
+          focusUntil.current = performance.now() + 3500
+        }
+      }
+      window.addEventListener("vl-focus-organ", onFocus)
+      return () => window.removeEventListener("vl-focus-organ", onFocus)
+    }, [])
+
     // click-to-focus: dolly toward the ROI / an organ marker, then release.
     // The volume stays centered on screen; the hero card overlaps only its edge.
     const wantFocus = performance.now() < focusUntil.current
     if (wantFocus !== focused) setFocused(wantFocus)
     const targetZ = wantFocus ? 4.4 : 7.3 + input.scroll * 1.8
-    const lookX = wantFocus && focusMarker !== null ? MARKERS[focusMarker].pos[0] : wantFocus ? 0.72 : 0
-    const lookY = wantFocus && focusMarker !== null ? MARKERS[focusMarker].pos[1] : wantFocus ? roiY : 0.1
+    const mi = wantFocus ? focusMarkerRef.current : null
+    const lookX = wantFocus && mi !== null ? MARKERS[mi].pos[0] : wantFocus ? 0.72 : 0
+    const lookY = wantFocus && mi !== null ? MARKERS[mi].pos[1] : wantFocus ? roiY : 0.1
     camera.position.x = THREE.MathUtils.damp(camera.position.x, 0, 2.4, delta)
     camera.position.z = THREE.MathUtils.damp(camera.position.z, targetZ, 2.4, delta)
     camera.lookAt(lookX, lookY, 0)
@@ -290,6 +306,7 @@ function Volume() {
   const focus = (ms: number, marker: number | null = null) => {
     focusUntil.current = performance.now() + ms
     setFocusMarker(marker)
+    focusMarkerRef.current = marker
   }
 
   return (

@@ -28,6 +28,7 @@ const Auth = lazy(() => import("./pages/Auth"))
 const NotFound = lazy(() => import("./pages/NotFound"))
 const VerifyEmail = lazy(() => import("./pages/VerifyEmail"))
 const ResetPassword = lazy(() => import("./pages/ResetPassword"))
+const ShareView = lazy(() => import("./pages/ShareView"))
 
 function RouteFallback() {
   return (
@@ -96,6 +97,7 @@ export default function App() {
           {/* auth utility */}
           <Route path="/verify-email" element={<PublicShell><VerifyEmail /></PublicShell>} />
           <Route path="/reset-password" element={<PublicShell><ResetPassword /></PublicShell>} />
+          <Route path="/share/:token" element={<PublicShell><ShareView /></PublicShell>} />
           <Route path="/privacy" element={<PublicShell><LegalPage slug="privacy" /></PublicShell>} />
           <Route path="/terms" element={<PublicShell><LegalPage slug="terms" /></PublicShell>} />
 

@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import routes_auth, routes_chat, routes_demo, routes_enterprise, routes_misc, routes_reports
+from app.api import routes_account, routes_auth, routes_chat, routes_demo, routes_enterprise, routes_extra, routes_misc, routes_reports
 from app.core.config import get_settings
 from app.core.errors import ApiError, RateLimitError, api_error_handler, unhandled_error_handler
 from app.core.logging import logger, setup_logging
@@ -166,6 +166,8 @@ def create_app() -> FastAPI:
     app.include_router(routes_misc.admin_router)
     app.include_router(routes_demo.router)
     app.include_router(routes_enterprise.router)
+    app.include_router(routes_account.router)
+    app.include_router(routes_extra.router)
 
     @app.get("/metrics", include_in_schema=False)
     def metrics():

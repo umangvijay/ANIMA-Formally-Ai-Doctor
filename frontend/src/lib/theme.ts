@@ -6,7 +6,10 @@ export type Theme = "light" | "dark"
 function initial(): Theme {
   const saved = localStorage.getItem("vl_theme")
   if (saved === "light" || saved === "dark") return saved
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+  if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) return "dark"
+  // seasonal ambience: default to the garden's night mode after dark
+  const hour = new Date().getHours()
+  return hour >= 19 || hour < 7 ? "dark" : "light"
 }
 
 export function useTheme() {
