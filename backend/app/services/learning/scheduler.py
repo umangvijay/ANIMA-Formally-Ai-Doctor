@@ -33,6 +33,12 @@ def _run_tune() -> None:
     logger.info("scheduled tune: improved=%s best=%.3f", result.get("improved"), result.get("best_score", 0))
 
 
+def _run_backup() -> None:
+    from app.services.backup import run_backup
+
+    run_backup(keep=7)
+
+
 def _run_train() -> None:
     import asyncio
 
@@ -53,6 +59,7 @@ class SchedulerThread(threading.Thread):
         next_eval = time.time() + 90  # let boot settle
         next_tune = time.time() + 3600 * 24
         next_train = time.time() + 3600 * 24 * 7
+        next_backup = time.time() + 120  # first snapshot shortly after boot
         while True:
             now = time.time()
             try:
@@ -65,6 +72,9 @@ class SchedulerThread(threading.Thread):
                 if now >= next_train:
                     next_train = now + 3600 * 24 * 7
                     _run_train()
+                if now >= next_backup:
+                    next_backup = now + 3600 * 24
+                    _run_backup()
             except Exception:
                 logger.exception("scheduler cycle failed")
             time.sleep(60)

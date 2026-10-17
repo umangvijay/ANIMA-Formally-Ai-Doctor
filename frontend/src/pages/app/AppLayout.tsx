@@ -155,6 +155,11 @@ export function AppLayout() {
           </div>
           <div className="nav-group">
             <div className="nav-label">System</div>
+            {user?.role === "admin" && (
+              <NavLink to="/app/admin" className={({ isActive }) => `item ${isActive ? "active" : ""}`}>
+                <Icon name="shield" /> Admin console
+              </NavLink>
+            )}
             <NavLink to="/app/status" className={({ isActive }) => `item ${isActive ? "active" : ""}`}>
               <Icon name="status" /> Status &amp; knowledge
             </NavLink>

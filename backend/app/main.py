@@ -121,10 +121,16 @@ def create_app() -> FastAPI:
                 return JSONResponse(
                     status_code=429,
                     content={"error": {"code": "rate_limited", "message": f"Too many requests. Retry in {retry}s."}},
-                    headers={"Retry-After": str(retry)},
+                    headers={"Retry-After": str(retry), "X-RateLimit-Limit": str(get_settings().rate_limit_per_minute), "X-RateLimit-Remaining": "0"},
                 )
             request.state.remaining = remaining
-        return await call_next(request)
+        response = await call_next(request)
+        if path.startswith("/api/"):
+            s = get_settings()
+            response.headers.setdefault("X-RateLimit-Limit", str(s.rate_limit_per_minute))
+            if hasattr(request.state, "remaining"):
+                response.headers.setdefault("X-RateLimit-Remaining", str(request.state.remaining))
+        return response
 
     # request id + metrics
     import time as _time

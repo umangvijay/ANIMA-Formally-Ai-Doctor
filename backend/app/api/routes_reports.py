@@ -5,6 +5,7 @@ import asyncio
 import json
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -180,6 +181,63 @@ def get_report(report_id: str, user: User = Depends(get_current_user), db: Sessi
         except json.JSONDecodeError:
             params = None
     return {"report": _summary(row), "analysis": analysis, "parameters": params}
+
+
+@router.get("/{report_id}/export")
+def export_report(report_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Download the full analysis as a patient-readable markdown document."""
+    row = db.query(Report).filter(Report.id == report_id, Report.user_id == user.id).first()
+    if not row:
+        raise NotFoundError("Report")
+    analysis = None
+    raw = decrypt(row.analysis_json_enc)
+    if raw:
+        try:
+            analysis = json.loads(raw)
+        except json.JSONDecodeError:
+            analysis = None
+    praw = decrypt(row.params_json_enc)
+    try:
+        params = json.loads(praw) if praw else []
+    except json.JSONDecodeError:
+        params = []
+
+    a = analysis or {}
+    lines = [
+        f"# Auscula report analysis — {row.filename}",
+        "",
+        f"_{row.created_at.isoformat() if row.created_at else ''} · kind: {row.kind} · "
+        "AI-generated, informational only — always confirm with a clinician._",
+        "",
+    ]
+    if a.get("headline"):
+        lines += [f"**{a['headline']}**", ""]
+    if a.get("summary_md"):
+        lines += [a["summary_md"], ""]
+    if a.get("abnormal_focus"):
+        lines += ["## Worth discussing with your doctor", ""]
+        for x in a["abnormal_focus"]:
+            lines.append(f"- **{x.get('parameter')}** {x.get('value', '')} ({x.get('direction')}): {x.get('plain_language', '')}")
+        lines.append("")
+    if a.get("stable_wins"):
+        lines += ["## Looking good", ""] + [f"- {w}" for w in a["stable_wins"]] + [""]
+    if a.get("trends"):
+        lines += ["## Trends vs your history", ""] + [
+            f"- {t.get('parameter')}: {t.get('from')} → {t.get('to')} ({t.get('direction')}). {t.get('note', '')}" for t in a["trends"]
+        ] + [""]
+    if a.get("questions_for_doctor"):
+        lines += ["## Questions for your appointment", ""] + [f"- {q}" for q in a["questions_for_doctor"]] + [""]
+    if params:
+        lines += ["## Extracted parameters", "", "| Parameter | Value | Reference | Status |", "|---|---|---|---|"]
+        lines += [f"| {p.get('name')} | {p.get('value')} {p.get('unit', '')} | {p.get('ref', '')} | {p.get('status', '')} |" for p in params]
+        lines.append("")
+    if a.get("disclaimer"):
+        lines += ["---", "", a["disclaimer"]]
+    text = "\n".join(lines) + "\n"
+    return PlainTextResponse(
+        text, media_type="text/markdown",
+        headers={"Content-Disposition": f"attachment; filename=auscula-report-{report_id[:8]}.md"},
+    )
 
 
 @router.delete("/{report_id}")

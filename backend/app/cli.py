@@ -59,23 +59,11 @@ def main() -> None:
 
         print(run_evolution())
     elif args.cmd == "backup":
-        import shutil
-        from datetime import datetime
-        from pathlib import Path
+        from app.db.database import init_db
+        from app.services.backup import run_backup
 
-        from app.core.config import get_settings
-
-        s = get_settings()
-        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        dest = Path(s.data_dir) / "backups" / f"backup_{stamp}"
-        dest.mkdir(parents=True, exist_ok=True)
-        db_file = Path(s.resolved_db_url.replace("sqlite:///", ""))
-        if db_file.exists():
-            shutil.copy2(db_file, dest / db_file.name)
-        uploads = Path(s.data_dir) / "uploads"
-        if uploads.exists():
-            shutil.copytree(uploads, dest / "uploads", dirs_exist_ok=True)
-        print(f"backup written to {dest}")
+        init_db()
+        print(run_backup(keep=7))
     elif args.cmd == "heal":
         from app.db.database import init_db
 

@@ -187,10 +187,14 @@ function AnalysisView({ data }: { data: { report: ReportSummary; analysis: Analy
               <TriageBadge urgency={analysis.urgency} />
               {analysis.model && <TierBadge model={analysis.model} />}
             </div>
-            <span className="small">
-              {analysis.confidence ? `${Math.round(analysis.confidence * 100)}% confidence` : ""}{" "}
-              {analysis.model?.total_latency_ms ? `· ${(analysis.model.total_latency_ms / 1000).toFixed(1)}s` : ""}
-            </span>
+            <div className="row" style={{ gap: 8 }}>
+              <span className="small">
+                {analysis.confidence ? `${Math.round(analysis.confidence * 100)}% confidence` : ""}{" "}
+                {analysis.model?.total_latency_ms ? `· ${(analysis.model.total_latency_ms / 1000).toFixed(1)}s` : ""}
+              </span>
+              <button className="btn outline small" onClick={() => window.print()} title="Print or save as PDF">⎙ PDF</button>
+              <a className="btn outline small" href={`/api/reports/${report.id}/export`} download>↓ .md</a>
+            </div>
           </div>
           {analysis.headline && <h3 className="serif mt-2" style={{ fontSize: "1.35rem" }}>{analysis.headline}</h3>}
           {analysis.summary_md && <div className="md" dangerouslySetInnerHTML={{ __html: md(analysis.summary_md) }} />}

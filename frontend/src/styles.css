@@ -1675,3 +1675,17 @@ footer.site {
 @media (max-width: 400px) {
   .nav-cta .btn { display: none; } /* the burger menu carries the CTA */
 }
+
+
+/* ======================= 22 PRINT (report PDF export) ======================= */
+@media print {
+  .nav, .appnav, .site footer, footer.site, .pagehead, .dropzone, .theme-dock,
+  .scroll-progress, .backtotop, .sec-hud, .scan-hud, .cmd, .thread-row, .msg-actions,
+  .evidence-item, .disclaimer-note { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+  .appshell { display: block !important; }
+  .appmain { max-width: none !important; padding: 0 !important; }
+  .card, .scan-panel { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; }
+  .md, .md * { color: #000 !important; }
+  .param-table td, .param-table th { border-color: #bbb !important; }
+}

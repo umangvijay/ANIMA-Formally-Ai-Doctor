@@ -14,6 +14,7 @@ const Chat = lazy(() => import("./pages/app/Chat"))
 const Reports = lazy(() => import("./pages/app/Reports"))
 const Status = lazy(() => import("./pages/app/Status"))
 const Settings = lazy(() => import("./pages/app/Settings"))
+const Admin = lazy(() => import("./pages/app/Admin"))
 const Home = lazy(() => import("./pages/Home"))
 const Features = lazy(() => import("./pages/Features"))
 const Pricing = lazy(() => import("./pages/Pricing"))
@@ -89,6 +90,7 @@ export default function App() {
             <Route path="reports" element={<Reports />} />
             <Route path="status" element={<Status />} />
             <Route path="settings" element={<Settings />} />
+            <Route path="admin" element={<Admin />} />
           </Route>
 
           {/* auth utility */}

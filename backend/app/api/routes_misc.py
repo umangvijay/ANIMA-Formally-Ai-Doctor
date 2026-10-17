@@ -36,6 +36,64 @@ def post_feedback(body: FeedbackIn, user: User = Depends(get_current_user), db: 
     return result
 
 
+@router.get("/api/me/summary")
+def me_summary(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Personal health digest: activity counts, latest flagged values and
+    parameter trend directions — shown on the chat welcome panel."""
+    import json as _json
+
+    from app.core.crypto import decrypt
+    from app.db.models import Report
+
+    reports = (
+        db.query(Report)
+        .filter(Report.user_id == user.id)
+        .order_by(Report.created_at.desc())
+        .limit(10)
+        .all()
+    )
+    latest_abnormal = []
+    trends = []
+    if reports:
+        latest = reports[0]
+        try:
+            analysis = _json.loads(decrypt(latest.analysis_json_enc) or "{}")
+        except _json.JSONDecodeError:
+            analysis = {}
+        latest_abnormal = [
+            {"parameter": x.get("parameter"), "value": x.get("value"),
+             "direction": x.get("direction"), "plain_language": x.get("plain_language", "")}
+            for x in (analysis.get("abnormal_focus") or [])[:4]
+        ]
+        # direction from the first two occurrences of each parameter across reports
+        series: dict = {}
+        for r in reversed(reports):
+            try:
+                params = _json.loads(decrypt(r.params_json_enc) or "[]")
+            except _json.JSONDecodeError:
+                params = []
+            for prm in params:
+                key = str(prm.get("name", "")).strip()
+                try:
+                    val = float(prm.get("value"))
+                except (TypeError, ValueError):
+                    continue
+                series.setdefault(key, []).append(val)
+        for key, vals in series.items():
+            if len(vals) >= 2 and vals[0] != vals[-1]:
+                trends.append({"parameter": key, "from": vals[0], "to": vals[-1],
+                               "direction": "up" if vals[-1] > vals[0] else "down"})
+        trends = trends[:6]
+    chats = db.query(ChatMessage).filter(ChatMessage.user_id == user.id, ChatMessage.role == "user").count()
+    return {
+        "reports": len(reports),
+        "messages": chats,
+        "last_report_at": reports[0].created_at.isoformat() if reports else None,
+        "latest_abnormal": latest_abnormal,
+        "trends": trends,
+    }
+
+
 @router.get("/api/feedback/export")
 def export_feedback(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from app.services.learning.feedback import export_dpo_pairs

@@ -33,6 +33,9 @@ export function Chat() {
   const [profile, setProfile] = useState({ age: "", sex: "", conditions: "", medications: "" })
   const [threadQuery, setThreadQuery] = useState("")
   const [msgHits, setMsgHits] = useState<{ thread_id: string; thread_title: string; snippet: string; role: string }[] | null>(null)
+  const [listening, setListening] = useState(false)
+  const recogRef = useRef<any>(null)
+  const [digest, setDigest] = useState<any>(null)
   const bottom = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const abortedRef = useRef(false)
@@ -40,6 +43,7 @@ export function Chat() {
 
   useEffect(() => {
     api<{ threads: Thread[] }>("/api/chat/threads").then((d) => setThreads(d.threads)).catch(() => {})
+    api<any>("/api/me/summary").then(setDigest).catch(() => {})
     const saved = localStorage.getItem("vl_profile")
     if (saved) setProfile({ ...profile, ...JSON.parse(saved) })
     const applyFamily = () => {
@@ -182,6 +186,46 @@ export function Chat() {
     abortRef.current?.abort()
   }
 
+  function toggleVoice() {
+    if (listening) {
+      recogRef.current?.stop()
+      return
+    }
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    if (!SR) { alert("Voice input needs Chrome, Edge or Safari."); return }
+    const recog = new SR()
+    recog.lang = navigator.language || "en-US"
+    recog.interimResults = true
+    recog.continuous = false
+    recog.onresult = (e: any) => {
+      let text = ""
+      for (const res of e.results) text += res[0].transcript
+      setInput(text)
+    }
+    recog.onend = () => setListening(false)
+    recog.onerror = () => setListening(false)
+    recogRef.current = recog
+    setListening(true)
+    recog.start()
+  }
+
+  function speak(text: string, btn: HTMLButtonElement) {
+    const synth = window.speechSynthesis
+    if (!synth) return
+    if (synth.speaking) { synth.cancel(); btn.classList.remove("on"); return }
+    const plain = text
+      .replace(/```[\s\S]*?```/g, " code block ")
+      .replace(/[#*_`>\[\]()|-]/g, " ")
+      .replace(/\s+/g, " ")
+      .slice(0, 2200)
+    const u = new SpeechSynthesisUtterance(plain)
+    u.lang = navigator.language || "en-US"
+    u.rate = 1
+    u.onend = () => btn.classList.remove("on")
+    btn.classList.add("on")
+    synth.speak(u)
+  }
+
   function regenerate() {
     if (streaming) return
     const msgs = [...messages]
@@ -263,7 +307,7 @@ export function Chat() {
     <div className="chatgrid">
       <div>
         {messages.length === 0 && !streaming && (
-          <Welcome onPick={(q) => { setInput(q); setTimeout(send, 30) }} name={user?.full_name?.split(" ")[0] || ""} />
+          <Welcome onPick={(q) => { setInput(q); setTimeout(send, 30) }} name={user?.full_name?.split(" ")[0] || ""} digest={digest} />
         )}
         {messages.map((m, i) => (
           <div key={i} className={`msg ${m.role}`}>
@@ -311,6 +355,9 @@ export function Chat() {
                       ↻ <span className="lbl">Ask again</span>
                     </button>
                   )}
+                  <button className="act copy speak" title="Read aloud" onClick={(e) => speak(m.content, e.currentTarget)}>
+                    🔊 <span className="lbl">Listen</span>
+                  </button>
                   <span className="saved-note"><Icon name="check" size={12} /> saved · encrypted</span>
                 </div>
               )}
@@ -349,6 +396,14 @@ export function Chat() {
                 }
               }}
             />
+            <button
+              className={`btn ${listening ? "amber" : "outline"}`}
+              onClick={toggleVoice}
+              title={listening ? "Stop listening" : "Voice input"}
+              aria-pressed={listening}
+            >
+              {listening ? "● REC" : "🎙"}
+            </button>
             <button
               className={`btn ${streaming ? "outline" : "primary"}`}
               onClick={() => (streaming ? stop() : send())}
@@ -499,7 +554,7 @@ function profileSummary(p: Record<string, string>) {
   return Object.values(p).filter(Boolean).slice(0, 2).join(", ")
 }
 
-function Welcome({ onPick, name }: { onPick: (q: string) => void; name: string }) {
+function Welcome({ onPick, name, digest }: { onPick: (q: string) => void; name: string; digest: any }) {
   return (
     <div className="center" style={{ padding: "44px 10px" }}>
       <h2 style={{ fontSize: "clamp(1.5rem, 3vw, 2.1rem)" }}>
@@ -509,6 +564,27 @@ function Welcome({ onPick, name }: { onPick: (q: string) => void; name: string }
         Describe what you feel — duration, severity, anything unusual. I'll ground the answer in indexed
         medical knowledge and live evidence, and tell you honestly when a doctor should look at this.
       </p>
+      {digest && (digest.reports > 0 || digest.messages > 0) && (
+        <div className="row" style={{ justifyContent: "center", gap: 8, flexWrap: "wrap" }}>
+          {digest.reports > 0 && (
+            <span className="badge pine">
+              {digest.reports} report{digest.reports > 1 ? "s" : ""} on file
+              {digest.last_report_at ? ` · last ${new Date(digest.last_report_at).toLocaleDateString()}` : ""}
+            </span>
+          )}
+          {digest.messages > 0 && <span className="badge ghost">{digest.messages} questions asked</span>}
+          {(digest.latest_abnormal || []).slice(0, 2).map((x: any, i: number) => (
+            <span key={i} className="badge amber" title={x.plain_language}>
+              {x.parameter} {x.value} · {x.direction}
+            </span>
+          ))}
+          {(digest.trends || []).slice(0, 2).map((tr: any, i: number) => (
+            <span key={`t${i}`} className="badge sage">
+              {tr.parameter} {tr.from} → {tr.to} ({tr.direction})
+            </span>
+          ))}
+        </div>
+      )}
       <div className="row mt-2" style={{ justifyContent: "center" }}>
         {[
           "Headache and stiff neck since morning",
