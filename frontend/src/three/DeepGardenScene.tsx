@@ -1,11 +1,13 @@
 import { useMemo, useRef, useState } from "react"
 import { Canvas, useFrame } from "@react-three/fiber"
-import { Html, Instance, Instances } from "@react-three/drei"
+import { Html, Instance, Instances, MeshDistortMaterial, Sparkles } from "@react-three/drei"
 import { Bloom, EffectComposer } from "@react-three/postprocessing"
 import * as THREE from "three"
 import { sweepStore, useDarkScene, useSceneInput } from "./SceneCanvas"
 
-/* DEEP SCAN — what you are looking at:
+/* DEEP GARDEN — the merged identity: the clinical scan machinery of Deep
+   Scan carrying a living, bioluminescent specimen from Vitalis Garden.
+   What you are looking at:
    · The wireframe cylinder is the body treated as DATA: sliced into verifiable
      layers, exactly like the deterministic report extractor (35+ parameters,
      every value traceable to the source). Nothing decorative is colored —
@@ -149,15 +151,17 @@ function Specimen({ dark, focused, focusMarker, onFocusMarker }: {
         <meshBasicMaterial color={wire} wireframe transparent opacity={dark ? 0.3 : 0.4} />
       </mesh>
       <mesh ref={inner} scale={0.86}>
-        <icosahedronGeometry args={[1.02, 1]} />
-        <meshStandardMaterial
-          color={dark ? "#131a17" : "#e9e6dd"}
+        <icosahedronGeometry args={[1.02, 3]} />
+        <MeshDistortMaterial
+          color={dark ? "#0f3d33" : "#bfe3d2"}
           emissive={dark ? "#2ce6b8" : "#0e6b52"}
-          emissiveIntensity={focused ? 0.6 : dark ? 0.16 : 0.22}
-          flatShading
-          roughness={0.5}
+          emissiveIntensity={focused ? 0.75 : dark ? 0.4 : 0.28}
+          distort={0.32}
+          speed={0.9}
+          roughness={0.3}
+          metalness={0.06}
           transparent
-          opacity={0.85}
+          opacity={0.92}
         />
       </mesh>
       {MARKERS.map((m, i) => (
@@ -185,6 +189,52 @@ function Specimen({ dark, focused, focusMarker, onFocusMarker }: {
           </mesh>
           <Html center distanceFactor={9} style={{ pointerEvents: "none" }}>
             <span className={`scene-tag ${focused && focusMarker === i ? "pop" : ""}`} style={{ color: dark ? undefined : "#3a3c40" }}>{m.label}</span>
+          </Html>
+        </group>
+      ))}
+    </group>
+  )
+}
+
+
+type Shard = { label: string; query: string; radius: number; speed: number; phase: number; y: number }
+const SHARDS: Shard[] = [
+  { label: "NUTRITION", query: "nutrition diet vitamins", radius: 2.6, speed: 0.32, phase: 0.4, y: 1.9 },
+  { label: "SLEEP", query: "sleep hygiene insomnia", radius: 2.9, speed: 0.26, phase: 2.2, y: -1.7 },
+  { label: "HYDRATION", query: "dehydration oral rehydration", radius: 3.2, speed: 0.22, phase: 4.1, y: 0.2 },
+]
+
+function KnowledgeShards({ dark }: { dark: boolean }) {
+  const group = useRef<THREE.Group>(null)
+  useFrame(({ clock }, delta) => {
+    const g = group.current
+    if (!g) return
+    const t = clock.elapsedTime
+    g.children.forEach((child, i) => {
+      const sh = SHARDS[i]
+      if (!sh) return
+      const a = t * sh.speed + sh.phase
+      child.position.set(Math.cos(a) * sh.radius, sh.y + Math.sin(t * 0.7 + sh.phase) * 0.18, Math.sin(a) * sh.radius)
+      child.rotation.y += delta * 0.9
+      child.rotation.x += delta * 0.35
+    })
+  })
+  const col = dark ? "#2ce6b8" : "#0e6b52"
+  return (
+    <group ref={group}>
+      {SHARDS.map((sh) => (
+        <group key={sh.label}>
+          <mesh
+            onClick={(e) => {
+              e.stopPropagation()
+              window.dispatchEvent(new CustomEvent("vl-organ", { detail: sh.label }))
+            }}
+          >
+            <octahedronGeometry args={[0.14, 0]} />
+            <meshStandardMaterial color={dark ? "#0d241d" : "#dcefe4"} emissive={col} emissiveIntensity={1.1} flatShading />
+          </mesh>
+          <Html center distanceFactor={10} style={{ pointerEvents: "none" }}>
+            <span className="scene-tag" style={{ color: dark ? undefined : "#3a3c40" }}>{sh.label}</span>
           </Html>
         </group>
       ))}
@@ -283,7 +333,11 @@ function Volume() {
           <span className={`scene-tag warn ${focused && focusMarker === null ? "pop" : ""}`}>ROI · 0.8 CM · REVIEW</span>
         </Html>
         <gridHelper args={[12, 24, gridColors[0], gridColors[1]]} position={[0, -HEIGHT / 2 - 0.35, 0]} />
+        <KnowledgeShards dark={dark} />
       </group>
+      {/* bioluminescent spores — the garden living inside the scan */}
+      <Sparkles count={90} scale={[9, 5.5, 9]} size={2.2} speed={0.25} color="#2ce6b8" opacity={dark ? 0.5 : 0.28} />
+      <Sparkles count={30} scale={[6, 4, 6]} size={3} speed={0.18} color="#d08a3e" opacity={dark ? 0.35 : 0.2} />
       <Dust dark={dark} />
       <EffectComposer>
         <Bloom intensity={dark ? 0.55 : 0.18} luminanceThreshold={dark ? 0.3 : 0.62} luminanceSmoothing={0.3} mipmapBlur />

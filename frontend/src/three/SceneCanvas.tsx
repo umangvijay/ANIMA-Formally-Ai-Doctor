@@ -1,5 +1,4 @@
 import { Suspense, lazy, useEffect, useState } from "react"
-import type { PackId } from "./pack"
 
 /* Capability hooks — the 2D sky map stays as the graceful fallback whenever
    WebGL is missing or the visitor prefers reduced motion. */
@@ -45,17 +44,16 @@ export function useDarkScene(): boolean {
   return dark
 }
 
-const DeepScanScene = lazy(() => import("./DeepScanScene"))
-const GardenScene = lazy(() => import("./GardenScene"))
+const DeepGardenScene = lazy(() => import("./DeepGardenScene"))
 
-/* Hosts the active 3D scene. Call sites guarantee WebGL capability;
-   scenes are code-split so three.js never loads for incapable visitors.
+/* Hosts the merged 3D hero scene. Call sites guarantee WebGL capability;
+   the scene is code-split so three.js never loads for incapable visitors.
    The canvas takes pointer events (drag-to-rotate); all UI floats above. */
-export function SceneCanvas({ pack }: { pack: PackId }) {
+export function SceneCanvas() {
   return (
     <div className="scene-host" aria-hidden>
       <Suspense fallback={null}>
-        {pack === "deepscan" ? <DeepScanScene /> : <GardenScene />}
+        <DeepGardenScene />
       </Suspense>
     </div>
   )

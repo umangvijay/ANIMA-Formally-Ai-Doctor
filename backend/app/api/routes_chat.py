@@ -100,6 +100,19 @@ def get_thread(thread_id: str, user: User = Depends(get_current_user), db: Sessi
     return {"thread": {"id": thread.id, "title": thread.title}, "messages": [_serialize_message(m) for m in msgs]}
 
 
+class ThreadRename(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+
+
+@router.patch("/threads/{thread_id}")
+def rename_thread(thread_id: str, body: ThreadRename, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    thread = _get_thread(db, user, thread_id, create=False)
+    assert thread is not None
+    thread.title = body.title.strip()[:120]
+    db.commit()
+    return {"ok": True, "title": thread.title}
+
+
 @router.delete("/threads/{thread_id}")
 def delete_thread(thread_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     thread = _get_thread(db, user, thread_id, create=False)
@@ -108,6 +121,45 @@ def delete_thread(thread_id: str, user: User = Depends(get_current_user), db: Se
     db.delete(thread)
     db.commit()
     return {"ok": True}
+
+
+@router.get("/search")
+def search_conversations(q: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Full-text search across the user's own decrypted chat history.
+
+    Returns matching snippets with their thread so the sidebar can jump
+    straight to the conversation. Bounded to the 500 most recent messages."""
+    query = (q or "").strip()[:80]
+    if len(query) < 2:
+        raise ApiError(422, "bad_query", "Search needs at least 2 characters")
+    low = query.lower()
+    rows = (
+        db.query(ChatMessage)
+        .filter(ChatMessage.user_id == user.id)
+        .order_by(ChatMessage.created_at.desc())
+        .limit(500)
+        .all()
+    )
+    thread_titles = {
+        t.id: t.title for t in db.query(ChatThread).filter(ChatThread.user_id == user.id).all()
+    }
+    hits = []
+    for m in rows:
+        content = decrypt(m.content_enc) or ""
+        idx = content.lower().find(low)
+        if idx == -1:
+            continue
+        hits.append({
+            "thread_id": m.thread_id,
+            "thread_title": thread_titles.get(m.thread_id, "Conversation"),
+            "message_id": m.id,
+            "role": m.role,
+            "snippet": content[max(0, idx - 40): idx + 120].strip(),
+            "created_at": m.created_at.isoformat() if m.created_at else None,
+        })
+        if len(hits) >= 20:
+            break
+    return {"query": query, "hits": hits}
 
 
 # ------------------------------------------------------------------ JSON mode

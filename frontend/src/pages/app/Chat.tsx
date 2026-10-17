@@ -32,6 +32,7 @@ export function Chat() {
   const [showProfile, setShowProfile] = useState(false)
   const [profile, setProfile] = useState({ age: "", sex: "", conditions: "", medications: "" })
   const [threadQuery, setThreadQuery] = useState("")
+  const [msgHits, setMsgHits] = useState<{ thread_id: string; thread_title: string; snippet: string; role: string }[] | null>(null)
   const bottom = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const abortedRef = useRef(false)
@@ -64,6 +65,27 @@ export function Chat() {
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth" })
   }, [messages, streamText])
+
+  // server-side search across decrypted history (debounced, ≥2 chars)
+  useEffect(() => {
+    const q = threadQuery.trim()
+    if (q.length < 2) { setMsgHits(null); return }
+    const t = setTimeout(() => {
+      api<{ hits: any[] }>(`/api/chat/search?q=${encodeURIComponent(q)}`)
+        .then((d) => setMsgHits(d.hits))
+        .catch(() => setMsgHits(null))
+    }, 350)
+    return () => clearTimeout(t)
+  }, [threadQuery])
+
+  async function renameThread(id: string, current: string) {
+    const title = window.prompt("Rename conversation", current)
+    if (!title || !title.trim()) return
+    try {
+      await api(`/api/chat/threads/${id}`, { method: "PATCH", body: JSON.stringify({ title: title.trim() }) })
+      setThreads((prev) => prev.map((t) => (t.id === id ? { ...t, title: title.trim() } : t)))
+    } catch { /* ignore */ }
+  }
 
   async function openThread(id: string) {
     setThreadId(id)
@@ -405,6 +427,15 @@ export function Chat() {
               </button>
               <button
                 className="thread-del"
+                title="Rename conversation"
+                aria-label={`Rename ${t.title}`}
+                onClick={(e) => { e.stopPropagation(); renameThread(t.id, t.title || "") }}
+                style={{ right: 30 }}
+              >
+                ✎
+              </button>
+              <button
+                className="thread-del"
                 title="Delete conversation"
                 aria-label={`Delete ${t.title}`}
                 onClick={async (e) => {
@@ -421,6 +452,28 @@ export function Chat() {
             </div>
           ))}
         </div>
+        {msgHits && msgHits.length > 0 && (
+          <div className="mt-2">
+            <div className="small" style={{ letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 800 }}>
+              In messages ({msgHits.length})
+            </div>
+            <div className="stack" style={{ gap: 6 }}>
+              {msgHits.slice(0, 6).map((h, i) => (
+                <button
+                  key={i}
+                  className="thread-row"
+                  style={{ textAlign: "left" }}
+                  onClick={() => openThread(h.thread_id)}
+                  title={h.snippet}
+                >
+                  <span style={{ padding: "8px 10px", fontSize: "0.78rem", color: "var(--ink-soft)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <b style={{ color: "var(--pine)" }}>{h.thread_title.slice(0, 22)}</b> · {h.snippet.slice(0, 70)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {messages.length > 0 && (
           <button className="btn outline small mt-2" style={{ width: "100%" }} onClick={exportThread}>
             ↓ Export conversation (.md)

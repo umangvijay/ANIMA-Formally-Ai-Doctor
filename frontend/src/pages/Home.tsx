@@ -3,7 +3,6 @@ import { Link } from "react-router-dom"
 import { CountUp, Icon, Reveal, TiltCard, TriageBadge, Aurora, VitalSkyMap, VitalTrace } from "../components/ui"
 import { md } from "../lib/hooks"
 import { t, useLang } from "../lib/i18n"
-import { usePack } from "../three/pack"
 import { SceneCanvas, sweepStore, usePrefersReducedMotion, useWebGlOk, type SweepSpeed } from "../three/SceneCanvas"
 
 type DemoResult = {
@@ -14,18 +13,14 @@ type DemoResult = {
   disclaimer: string
 }
 
-const HUD: Record<string, [string, string]> = {
-  deepscan: ["scan volume · 42 slices · 900 points", "sweep active · drag to rotate"],
-  garden: ["cellular field · 220 living bodies", "drift active · parallax on"],
-}
+const HUD_MERGED = ["scan volume · 42 slices · 900 points", "sweep active · drag to rotate"]
 const HUD_FALLBACK = ["vital sky map · 6 zones · 24 signals", "sweep active · parallax on"]
 
 export default function Home() {
-  const pack = usePack()
   const webgl = useWebGlOk()
   const reduced = usePrefersReducedMotion()
   const sceneOn = webgl === true && !reduced
-  const [hudLeft, hudRight] = sceneOn ? HUD[pack] ?? HUD.deepscan : HUD_FALLBACK
+  const [hudLeft, hudRight] = sceneOn ? HUD_MERGED : HUD_FALLBACK
   useLang()
   const [organ, setOrgan] = useState<{ name: string; loading: boolean; snippets: any[] } | null>(null)
 
@@ -42,6 +37,9 @@ export default function Home() {
         LUNGS: "asthma breathing respiration",
         LIVER: "liver function jaundice",
         BRAIN: "headache migraine neurological",
+        NUTRITION: "nutrition diet vitamins",
+        SLEEP: "sleep hygiene insomnia",
+        HYDRATION: "dehydration oral rehydration",
       }
       fetch(`/api/knowledge/lookup?q=${encodeURIComponent(QUERY[name] || name)}`)
         .then((r) => r.json())
@@ -56,13 +54,13 @@ export default function Home() {
       {/* ---------------- control-room hero ---------------- */}
       <section className="hero-console">
         <Aurora />
-        {sceneOn ? <SceneCanvas pack={pack} /> : <VitalSkyMap />}
+        {sceneOn ? <SceneCanvas /> : <VitalSkyMap />}
         <div className="skymap-hud" aria-hidden>
           <span className="hud-item"><span className="pulse amber" /> {hudLeft}</span>
           <span className="hud-item" id="hud-slice">{hudRight}</span>
         </div>
         <div className="chip-row">
-          {sceneOn && pack === "deepscan" ? <SweepControl /> : null}
+          {sceneOn ? <SweepControl /> : null}
           <EngineChip />
         </div>
         <div className="hero-body top">

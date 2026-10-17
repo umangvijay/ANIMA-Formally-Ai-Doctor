@@ -3,7 +3,6 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { ErrorBoundary } from "./components/ErrorBoundary"
 import { BackToTop, ScrollProgress } from "./components/ui"
 import { SiteFooter, SiteNav } from "./components/layout"
-import { ThemeDock } from "./three/ThemeDock"
 import { useAuth } from "./lib/hooks"
 import { renderMarkdown } from "./lib/md"
 import { AppLayout } from "./pages/app/AppLayout"
@@ -58,7 +57,6 @@ function PublicShell({ children }: { children: React.ReactElement }) {
       <SiteNav />
       <main key={pathname} className="page-fade">{children}</main>
       <SiteFooter />
-      <ThemeDock />
       <BackToTop />
     </>
   )
