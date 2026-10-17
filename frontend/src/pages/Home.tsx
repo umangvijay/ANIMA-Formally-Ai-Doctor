@@ -67,7 +67,7 @@ export default function Home() {
         </div>
         <AtlasRail />
         <div className="hero-body top">
-          {getUser() ? <BodyConsole /> : <div className="hero-card glass-hero compact">
+          {getUser() ? <BodyConsole name={getUser()?.full_name?.split(" ")[0] || ""} /> : <div className="hero-card glass-hero compact">
             <div className="hc-eyebrow"><span className="pulse" /> {t("hero.eyebrow")}</div>
             <h1>{t("hero.h1a")} <em className="accent">{t("hero.h1b")}</em></h1>
             <p className="lead" style={{ fontSize: "1rem" }}>{t("hero.lead")}</p>

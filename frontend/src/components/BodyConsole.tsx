@@ -14,7 +14,7 @@ type Summary = {
 }
 type Checkins = { checkins: { day: string; feeling: string }[]; streak: number }
 
-export function BodyConsole() {
+export function BodyConsole({ name }: { name?: string }) {
   const [summary, setSummary] = useState<Summary | null>(null)
   const [checkins, setCheckins] = useState<Checkins | null>(null)
   const [checkedToday, setCheckedToday] = useState<string | null>(null)
@@ -51,19 +51,21 @@ export function BodyConsole() {
 
   return (
     <div className="hero-card glass-hero compact body-console">
-      <div className="hc-eyebrow"><span className="pulse" /> Your body console</div>
+      <div className="hc-eyebrow"><span className="pulse" /> {name ? `Hello, ${name} · ` : ""}your body console</div>
+      <h1>Your body is talking. <em className="accent">We help you listen.</em></h1>
 
-      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-        <span className="badge pine"><span className="pulse" /> {summary?.reports ?? 0} reports on file</span>
+      <div className="row" style={{ gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
+        <span className="badge pine"><span className="pulse" /> {summary?.reports ?? 0} report{summary?.reports === 1 ? "" : "s"} on file</span>
         <span className="badge ghost">{summary?.messages ?? 0} questions asked</span>
         {checkins && checkins.streak > 0 && <span className="badge amber">🔥 {checkins.streak}-day streak</span>}
       </div>
 
       {(summary?.latest_abnormal || []).length > 0 && (
-        <div className="mt-2 stack" style={{ gap: 6 }}>
+        <div className="mt-2 stack" style={{ gap: 7 }}>
           {(summary!.latest_abnormal).slice(0, 3).map((x, i) => (
-            <div key={i} className="spread" style={{ fontSize: "0.9rem" }}>
-              <span><b>{x.parameter}</b> <span className="mono small">{x.value}</span></span>
+            <div key={i} className="spread" style={{ fontSize: "0.92rem", alignItems: "baseline" }}>
+              <span><b className="serif" style={{ fontSize: "1.05rem" }}>{x.parameter}</b>{" "}
+                <span className="mono small" style={{ color: "var(--amber-ink)" }}>{x.value}</span></span>
               <span className={`badge ${x.direction === "high" ? "clay" : "amber"}`}>{x.direction}</span>
             </div>
           ))}
@@ -75,7 +77,15 @@ export function BodyConsole() {
         <div className="mt-2"><span className="trend-win">🎉 {improved[0].parameter} improved to {improved[0].to}</span></div>
       )}
 
-      <div className="mt-3">
+      <div className="hc-actions">
+        <Link to="/app/chat" className="btn primary">Open conversations</Link>
+        <Link to="/app/reports" className="btn outline"><span className="pulse" /> Upload report</Link>
+        {(summary?.latest_abnormal || []).length > 0 && (
+          <Link to="/app/reports" className="btn ghost small" title="Review flagged values">Review flags →</Link>
+        )}
+      </div>
+
+      <div className="mt-3" style={{ borderTop: "1px dashed var(--hairline-strong)", paddingTop: 14 }}>
         <div className="mono-label" style={{ marginBottom: 8 }}>today's check-in</div>
         <div className="checkin-row">
           {([["better", "🙂 Better"], ["same", "😐 Same"], ["worse", "🙁 Worse"]] as const).map(([v, label]) => (
@@ -87,13 +97,6 @@ export function BodyConsole() {
         {checkedToday && <p className="small mt-1" style={{ margin: "6px 0 0" }}>Logged — see you tomorrow. Streak: {checkins?.streak ?? 0} day(s).</p>}
       </div>
 
-      <div className="hc-actions">
-        <Link to="/app/chat" className="btn primary">Open conversations</Link>
-        <Link to="/app/reports" className="btn outline"><span className="pulse" /> Upload report</Link>
-        {(summary?.latest_abnormal || []).length > 0 && (
-          <Link to="/app/reports" className="btn ghost small" title="Review flagged values">Review flags →</Link>
-        )}
-      </div>
       <div className="hc-caption">worsened markers worth watching: {worsened.length ? worsened.map((w) => w.parameter).join(", ") : "none"} · data encrypted</div>
     </div>
   )
