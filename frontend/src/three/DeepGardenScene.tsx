@@ -29,10 +29,10 @@ const HEIGHT = 3.2
 type Marker = { label: string; pos: [number, number, number]; color: string }
 
 const MARKERS: Marker[] = [
-  { label: "HEART", pos: [0.52, 0.55, 0.42], color: "#e07a5f" },
-  { label: "LUNGS", pos: [-0.62, 0.78, -0.2], color: "#8fbc98" },
-  { label: "LIVER", pos: [0.48, -0.42, -0.5], color: "#d08a3e" },
-  { label: "BRAIN", pos: [-0.1, 1.28, 0.25], color: "#d9c9a8" },
+  { label: "HEART", pos: [0.6, 0.64, 0.49], color: "#e07a5f" },
+  { label: "LUNGS", pos: [-0.72, 0.91, -0.23], color: "#8fbc98" },
+  { label: "LIVER", pos: [0.56, -0.49, -0.58], color: "#d08a3e" },
+  { label: "BRAIN", pos: [-0.12, 1.05, 0.29], color: "#d9c9a8" },
 ]
 
 /* Ambient dust outside the volume — depth cue so the scene reads as a room,
@@ -112,12 +112,12 @@ function ScanRing({ dark, roiY }: { dark: boolean; roiY: number }) {
   return (
     <group ref={ring}>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[RADIUS + 0.02, 0.014, 8, 96]} />
-        <meshBasicMaterial ref={ringMat} color={dark ? "#f0ede4" : "#1b1c1e"} transparent opacity={0.92} />
+        <torusGeometry args={[RADIUS + 0.02, dark ? 0.014 : 0.009, 8, 96]} />
+        <meshBasicMaterial ref={ringMat} color={dark ? "#f0ede4" : "#3a3c40"} transparent opacity={dark ? 0.92 : 0.45} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[RADIUS + 0.02, 64]} />
-        <meshBasicMaterial color={dark ? "#f0ede4" : "#1b1c1e"} transparent opacity={0.04} side={THREE.DoubleSide} depthWrite={false} />
+        <meshBasicMaterial color={dark ? "#f0ede4" : "#3a3c40"} transparent opacity={0.03} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       {dark && <pointLight color="#d08a3e" intensity={12} distance={6.5} decay={2} />}
     </group>
@@ -154,15 +154,15 @@ function Specimen({ dark, focused, focusMarker, onFocusMarker }: {
       <mesh ref={inner} scale={0.86}>
         <icosahedronGeometry args={[1.02, 3]} />
         <MeshDistortMaterial
-          color={dark ? "#0f3d33" : "#bfe3d2"}
+          color={dark ? "#0f3d33" : "#cfe8da"}
           emissive={dark ? "#2ce6b8" : "#0e6b52"}
-          emissiveIntensity={focused ? 0.75 : dark ? 0.4 : 0.28}
+          emissiveIntensity={focused ? 0.75 : dark ? 0.4 : 0.34}
           distort={0.32}
           speed={0.9}
           roughness={0.3}
           metalness={0.06}
           transparent
-          opacity={0.92}
+          opacity={dark ? 0.92 : 0.58}
         />
       </mesh>
       {MARKERS.map((m, i) => (
@@ -198,15 +198,17 @@ function Specimen({ dark, focused, focusMarker, onFocusMarker }: {
 }
 
 
-type Shard = { label: string; query: string; radius: number; speed: number; phase: number; y: number }
+type Shard = { label: string; query: string; radiusX: number; radiusZ: number; speed: number; phase: number; y: number }
+// right-biased elliptical orbit: shards never pass behind the hero card
 const SHARDS: Shard[] = [
-  { label: "NUTRITION", query: "nutrition diet vitamins", radius: 2.5, speed: 0.32, phase: 0.4, y: 1.15 },
-  { label: "SLEEP", query: "sleep hygiene insomnia", radius: 2.75, speed: 0.26, phase: 2.2, y: -1.25 },
-  { label: "HYDRATION", query: "dehydration oral rehydration", radius: 3.0, speed: 0.22, phase: 4.1, y: 0.2 },
+  { label: "NUTRITION", query: "nutrition diet vitamins", radiusX: 1.05, radiusZ: 2.4, speed: 0.32, phase: 0.4, y: 1.5 },
+  { label: "SLEEP", query: "sleep hygiene insomnia", radiusX: 1.3, radiusZ: 2.7, speed: 0.26, phase: 2.2, y: -1.5 },
+  { label: "HYDRATION", query: "dehydration oral rehydration", radiusX: 1.55, radiusZ: 3.0, speed: 0.22, phase: 4.1, y: 0.1 },
 ]
 
 function KnowledgeShards({ dark }: { dark: boolean }) {
   const group = useRef<THREE.Group>(null)
+  const [hovered, setHovered] = useState<number | null>(null)
   useFrame(({ clock }, delta) => {
     const g = group.current
     if (!g) return
@@ -215,31 +217,115 @@ function KnowledgeShards({ dark }: { dark: boolean }) {
       const sh = SHARDS[i]
       if (!sh) return
       const a = t * sh.speed + sh.phase
-      child.position.set(Math.cos(a) * sh.radius, sh.y + Math.sin(t * 0.7 + sh.phase) * 0.18, Math.sin(a) * sh.radius)
-      child.rotation.y += delta * 0.9
+      child.position.set(1.45 + Math.cos(a) * sh.radiusX, sh.y + Math.sin(t * 0.7 + sh.phase) * 0.15, Math.sin(a) * sh.radiusZ)
+      child.rotation.y += delta * (hovered === i ? 2.2 : 0.9)
       child.rotation.x += delta * 0.35
+      const target = hovered === i ? 1.5 : 1
+      child.scale.setScalar(child.scale.x + (target - child.scale.x) * 0.12)
     })
   })
   const col = dark ? "#2ce6b8" : "#0e6b52"
   return (
     <group ref={group}>
-      {SHARDS.map((sh) => (
+      {SHARDS.map((sh, i) => (
         <group key={sh.label}>
           <mesh
             onClick={(e) => {
               e.stopPropagation()
               window.dispatchEvent(new CustomEvent("vl-organ", { detail: sh.label }))
             }}
+            onPointerOver={(e) => { e.stopPropagation(); setHovered(i); document.body.style.cursor = "pointer" }}
+            onPointerOut={() => { setHovered(null); document.body.style.cursor = "auto" }}
           >
             <octahedronGeometry args={[0.14, 0]} />
-            <meshStandardMaterial color={dark ? "#0d241d" : "#dcefe4"} emissive={col} emissiveIntensity={1.1} flatShading />
+            <meshStandardMaterial
+              color={dark ? "#0d241d" : "#dcefe4"}
+              emissive={col}
+              emissiveIntensity={hovered === i ? 2.2 : 1.1}
+              flatShading
+            />
           </mesh>
-          <Html center distanceFactor={10} style={{ pointerEvents: "none" }}>
-            <span className="scene-tag" style={{ color: dark ? undefined : "#3a3c40" }}>{sh.label}</span>
-          </Html>
+          {hovered === i && (
+            <Html center distanceFactor={10} style={{ pointerEvents: "none" }}>
+              <span className="scene-tag" style={{ color: dark ? undefined : "#3a3c40" }}>{sh.label}</span>
+            </Html>
+          )}
         </group>
       ))}
     </group>
+  )
+}
+
+
+/* OuterRing — a second, thinner gantry ring on a tilted axis, counter-rotating:
+   depth and instrument complexity without clutter. */
+function OuterRing({ dark }: { dark: boolean }) {
+  const ring = useRef<THREE.Mesh>(null)
+  useFrame(({ clock }) => {
+    const m = ring.current
+    if (!m) return
+    m.rotation.z = clock.elapsedTime * 0.18
+  })
+  return (
+    <mesh ref={ring} rotation={[Math.PI / 2.6, 0, 0]}>
+      <torusGeometry args={[RADIUS + 0.55, 0.004, 6, 96]} />
+      <meshBasicMaterial color={dark ? "#2ce6b8" : "#0e6b52"} transparent opacity={dark ? 0.3 : 0.35} />
+    </mesh>
+  )
+}
+
+/* RoiPulse — a small torus around the amber flag that breathes; draws the eye
+   to the one warm signal even when the sweep ring is elsewhere. */
+function RoiPulse({ dark, roiY }: { dark: boolean; roiY: number }) {
+  const t = useRef<THREE.Mesh>(null)
+  useFrame(({ clock }) => {
+    const m = t.current
+    if (!m) return
+    const k = 1 + Math.sin(clock.elapsedTime * 2.4) * 0.35
+    m.scale.setScalar(k)
+  })
+  return (
+    <mesh ref={t} position={[0.72, roiY, 0.34]} rotation={[Math.PI / 2.4, 0.4, 0]}>
+      <torusGeometry args={[0.16, 0.006, 6, 48]} />
+      <meshBasicMaterial color="#d08a3e" transparent opacity={dark ? 0.7 : 0.55} />
+    </mesh>
+  )
+}
+
+/* DataMotes — tiny teal particles rising through the volume: the garden's
+   life circulating inside the scan, and motion that reads at a glance. */
+function DataMotes({ dark }: { dark: boolean }) {
+  const pts = useRef<THREE.Points>(null)
+  const positions = useMemo(() => {
+    const arr = new Float32Array(80 * 3)
+    for (let i = 0; i < 80; i++) {
+      const r = Math.sqrt(Math.random()) * (RADIUS - 0.2)
+      const a = Math.random() * Math.PI * 2
+      arr[i * 3] = Math.cos(a) * r
+      arr[i * 3 + 1] = (Math.random() - 0.5) * (HEIGHT - 0.3)
+      arr[i * 3 + 2] = Math.sin(a) * r
+    }
+    return arr
+  }, [])
+  useFrame((_, delta) => {
+    const p = pts.current
+    if (!p) return
+    const pos = p.geometry.attributes.position as THREE.BufferAttribute
+    for (let i = 0; i < 80; i++) {
+      let y = pos.getY(i) + delta * (0.12 + (i % 5) * 0.05)
+      if (y > HEIGHT / 2) y = -HEIGHT / 2
+      pos.setY(i, y)
+    }
+    pos.needsUpdate = true
+  })
+  return (
+    <points ref={pts}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+      </bufferGeometry>
+      <pointsMaterial size={2.4} sizeAttenuation={false} color={dark ? "#2ce6b8" : "#0e6b52"}
+        transparent opacity={0.55} blending={THREE.AdditiveBlending} depthWrite={false} />
+    </points>
   )
 }
 
@@ -337,6 +423,9 @@ function Volume() {
         </points>
         <Specimen dark={dark} focused={focused} focusMarker={focusMarker} onFocusMarker={(i) => focus(2800, i)} />
         <ScanRing dark={dark} roiY={roiY} />
+        <OuterRing dark={dark} />
+        <RoiPulse dark={dark} roiY={roiY} />
+        <DataMotes dark={dark} />
         {/* region of interest — the one warm signal; click to focus */}
         <mesh
           position={[0.72, roiY, 0.34]}
