@@ -19,6 +19,7 @@ type Dict = Record<string, string>
 const en: Dict = {
   "nav.features": "Features",
   "nav.pricing": "Pricing",
+  "nav.modules": "Modules",
   "nav.docs": "Docs",
   "nav.blog": "Blog",
   "nav.faq": "FAQ",
@@ -42,6 +43,7 @@ const en: Dict = {
 const hi: Dict = {
   "nav.features": "विशेषताएँ",
   "nav.pricing": "मूल्य",
+  "nav.modules": "मॉड्यूल",
   "nav.docs": "दस्तावेज़",
   "nav.blog": "ब्लॉग",
   "nav.faq": "सामान्य प्रश्न",
@@ -65,6 +67,7 @@ const hi: Dict = {
 const es: Dict = {
   "nav.features": "Funciones",
   "nav.pricing": "Precios",
+  "nav.modules": "Módulos",
   "nav.docs": "Documentos",
   "nav.blog": "Blog",
   "nav.faq": "Preguntas",

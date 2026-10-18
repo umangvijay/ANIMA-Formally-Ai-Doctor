@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { CountUp, Icon, Reveal, TiltCard, TriageBadge, Aurora, VitalSkyMap, VitalTrace } from "../components/ui"
 import { md } from "../lib/hooks"
-import { t, useLang } from "../lib/i18n"
+import { useLang } from "../lib/i18n"
 import { SceneCanvas, sweepStore, usePrefersReducedMotion, useWebGlOk, type SweepSpeed } from "../three/SceneCanvas"
 import { getUser } from "../lib/api"
 import { BodyConsole } from "../components/BodyConsole"
@@ -15,7 +15,7 @@ type DemoResult = {
   disclaimer: string
 }
 
-const HUD_MERGED = ["scan volume · 42 slices · 900 points", "sweep active · drag to rotate"]
+const HUD_MERGED = ["NERVOUS SYSTEM · 3 CORES ACTIVE · 72 BPM", "MOTION ACTIVE · DRAG TO LOOK"]
 const HUD_FALLBACK = ["vital sky map · 6 zones · 24 signals", "sweep active · parallax on"]
 
 export default function Home() {
@@ -25,6 +25,7 @@ export default function Home() {
   const [hudLeft, hudRight] = sceneOn ? HUD_MERGED : HUD_FALLBACK
   useLang()
   const [organ, setOrgan] = useState<{ name: string; loading: boolean; snippets: any[] } | null>(null)
+  const [module, setModule] = useState<string | null>(null)
 
   useEffect(() => {
     let dead = false
@@ -62,30 +63,35 @@ export default function Home() {
           <span className="hud-item" id="hud-slice">{hudRight}</span>
         </div>
         <div className="chip-row">
+          <span style={{ flex: 1 }} />
           {sceneOn ? <SweepControl /> : null}
-          <EngineChip />
         </div>
-        <AtlasRail />
         <div className="hero-body top">
-          {getUser() ? <BodyConsole name={getUser()?.full_name?.split(" ")[0] || ""} /> : <div className="hero-card glass-hero compact">
-            <div className="hc-eyebrow"><span className="pulse" /> {t("hero.eyebrow")}</div>
-            <h1>{t("hero.h1a")} <em className="accent">{t("hero.h1b")}</em></h1>
-            <p className="lead" style={{ fontSize: "1rem" }}>{t("hero.lead")}</p>
-            <div className="hc-actions">
-              <Link to="/signup" className="btn primary">{t("hero.cta1")}</Link>
-              <Link to="/app/reports" className="btn outline">
-                <span className="pulse" /> {t("hero.cta2")}
-              </Link>
+          {getUser() ? <BodyConsole name={getUser()?.full_name?.split(" ")[0] || ""} /> : (
+            <div className="hero-card glass-hero compact anima-hero">
+              <div className="hc-eyebrow"><span className="pulse" /> Anima · The Life Inside the Machine</div>
+              <h1 className="anima-wordmark">Anima.</h1>
+              <p className="lead" style={{ fontSize: "1.02rem" }}>
+                The intelligence that keeps a living system alive — it heals it, runs it, and helps it grow.
+              </p>
+              <div className="hc-actions">
+                <Link to="/signup" className="btn primary">Enter the body →</Link>
+                <button className="btn outline" onClick={() => window.dispatchEvent(new CustomEvent("vl-zoom-module", { detail: "ascula" }))}>
+                  Meet Ascula
+                </button>
+              </div>
+              <div className="hc-caption">ASULA · REFLEX · CORTEX · MARROW — one living system</div>
             </div>
-            <div className="hc-caption">
-              8 subsystems active · guardrails on · AES-256-GCM · drag the scan · click the amber flag
-            </div>
-          </div>}
+          )}
         </div>
         <div className="scroll-hint" aria-hidden>
           <span>scroll</span>
           <i />
         </div>
+        <ModuleDock active={module} onSelect={(m) => {
+          setModule(m)
+          window.dispatchEvent(new CustomEvent("vl-zoom-module", { detail: m === "fusion" ? "fusion" : m }))
+        }} />
         {organ && (
           <div className="organ-card glass-strong" role="dialog" aria-label={`${organ.name} knowledge`}>
             <div className="spread">
@@ -238,33 +244,101 @@ export default function Home() {
         </div>
       </section>
 
+      {module && module !== "fusion" && (
+      <ModulePanel module={module} onClose={() => { setModule(null); window.dispatchEvent(new CustomEvent("vl-zoom-module", { detail: "fusion" })) }} />
+      )}
       <SectionHud />
     </>
   )
 }
 
-const ATLAS: { label: string; organ: string; query: string }[] = [
-  { label: "CARDIAC", organ: "HEART", query: "cardiac chest pain blood pressure" },
-  { label: "NEURAL", organ: "BRAIN", query: "headache migraine neurological" },
-  { label: "METABOLIC", organ: "LIVER", query: "hba1c glucose diabetes thyroid" },
-  { label: "PULMONARY", organ: "LUNGS", query: "asthma breathing respiration" },
+/* ---------------- ANIMA module dock + telemetry panels ---------------- */
+type ModuleDef = {
+  id: string; chip: string; sub: string; eyebrow: string; title: string
+  tags: string; para: string; facts: [string, string][]; features: string[]
+  footer: string; cta: string; href: string
+}
+const MODULES: ModuleDef[] = [
+  {
+    id: "ascula", chip: "ASCULA", sub: "Heart", eyebrow: "ASCULA · THE PHYSICIAN",
+    title: "The Doctor Who Lives Inside",
+    tags: "LISTEN · DIAGNOSE · EXPLAIN",
+    para: "Chat with an AI doctor trained on indexed medical knowledge and live evidence — it remembers your history, reads your reports, and tells you honestly when a human must take over.",
+    facts: [["RESTING PULSE", "72 BPM"], ["CONDITIONS", "400+ analyzed"], ["ANSWER LATENCY", "1.2 s"], ["GATE", "HUMAN-approved"]],
+    features: ["Symptom analysis", "Lab report reader", "Medicine explainer", "24/7 chat"],
+    footer: "UPTIME 99.9% · SOURCES PEER-REVIEWED · PRIVACY LOCAL-FIRST",
+    cta: "Open the heart →", href: "/app/chat",
+  },
+  {
+    id: "reflex", chip: "REFLEX", sub: "Brainstem", eyebrow: "REFLEX · THE BRAINSTEM",
+    title: "The System That Runs Itself",
+    tags: "AUTOMATE · MONITOR · HEAL",
+    para: "The autonomous nervous system of the suite: a monitor that heals the index and database every 60 seconds, an evolution loop that sweeps WHO, CDC, PubMed, ClinicalTrials.gov and FDA for new medicine, and nightly regression runs that keep the AI honest.",
+    facts: [["HEAL CYCLE", "60 s"], ["EVOLVE", "every 2 h"], ["INDEX", "8,000+ chunks"], ["REPAIRS", "automatic"]],
+    features: ["Self-healing index", "Knowledge evolution", "Nightly eval suite", "Backup rotation"],
+    footer: "AUTONOMY BY DESIGN · OBSERVABLE IN THE OPEN",
+    cta: "See the loops →", href: "/app/status",
+  },
+  {
+    id: "cortex", chip: "CORTEX", sub: "Memory", eyebrow: "CORTEX · THE MEMORY",
+    title: "Every Number, Remembered",
+    tags: "STORE · TREND · RECALL",
+    para: "An encrypted memory for everything you share: lab reports become trends, chats become history, family profiles shape every answer — exportable and deletable at any moment.",
+    facts: [["PARAMETERS", "35+ extracted"], ["HISTORY", "trend-aware"], ["ENCRYPTION", "AES-256-GCM"], ["EXPORT", "anytime"]],
+    features: ["Report trends", "Family profiles", "Conversation search", "Data export"],
+    footer: "YOUR DATA · YOUR KEYS · DELETABLE",
+    cta: "Open memory →", href: "/app/reports",
+  },
+  {
+    id: "marrow", chip: "MARROW", sub: "Knowledge", eyebrow: "MARROW · THE KNOWLEDGE",
+    title: "Where New Medicine Enters the System",
+    tags: "INGEST · EVOLVE · CITE",
+    para: "The marrow manufactures knowledge: five live sources — WHO, CDC, PubMed, ClinicalTrials.gov, OpenFDA — swept continuously, novelty-checked, structured into briefs, and cited in every answer.",
+    facts: [["LIVE FEEDS", "5 sources"], ["INDEX", "8,000+ chunks"], ["NOVELTY", "auto-detected"], ["CITATIONS", "always attached"]],
+    features: ["Emerging topics", "Scout digests", "Cited answers", "Nightly evals"],
+    footer: "SOURCES PEER-REVIEWED · UPDATED CONTINUOUSLY",
+    cta: "Open marrow →", href: "/blog",
+  },
 ]
 
-/* AtlasRail — the body-system navigator: flies the camera to the organ and
-   opens its real indexed knowledge card. V1 of the Anatomical Atlas. */
-function AtlasRail() {
+function ModuleDock({ active, onSelect }: { active: string | null; onSelect: (id: string) => void }) {
+  const items = [{ id: "fusion", chip: "FUSION", sub: "all organs" }, ...MODULES.map((m) => ({ id: m.id, chip: m.chip, sub: m.sub }))]
   return (
-    <div className="atlas-rail" role="navigation" aria-label="Body systems">
-      <span className="rail-label">atlas ·</span>
-      {ATLAS.map((a) => (
-        <button key={a.label} onClick={() => {
-          window.dispatchEvent(new CustomEvent("vl-focus-organ", { detail: a.organ }))
-          setTimeout(() => window.dispatchEvent(new CustomEvent("vl-organ", { detail: a.organ })), 500)
-        }}>
-          {a.label}
+    <div className="module-dock" role="tablist" aria-label="Anima modules">
+      {items.map((it) => (
+        <button key={it.id} role="tab" aria-selected={active === it.id}
+          className={`dock-chip ${active === it.id ? "on" : ""}`}
+          onClick={() => onSelect(it.id)}>
+          <span className="dock-dot" style={{ background: active === it.id ? "var(--amber)" : "var(--ink-faint)" }} />
+          {it.chip} <span className="dock-sub">{it.sub}</span>
         </button>
       ))}
     </div>
+  )
+}
+
+function ModulePanel({ module, onClose }: { module: string; onClose: () => void }) {
+  const m = MODULES.find((x) => x.id === module)
+  if (!m) return null
+  return (
+    <aside className="module-panel glass-strong" role="dialog" aria-label={m.eyebrow}>
+      <button className="cmd-clear" style={{ position: "absolute", top: 12, right: 12 }} onClick={onClose} aria-label="Close">✕</button>
+      <span className="mono-label" style={{ color: "var(--amber-ink)" }}>{m.eyebrow}</span>
+      <h2 className="serif" style={{ fontSize: "clamp(1.6rem, 2.6vw, 2.2rem)", margin: "8px 0 4px" }}>{m.title}</h2>
+      <div className="mono-label" style={{ marginBottom: 10 }}>{m.tags}</div>
+      <p className="muted" style={{ fontSize: "0.93rem" }}>{m.para}</p>
+      <div className="facts-grid">
+        {m.facts.map(([k, v]) => (
+          <div key={k} className="fact"><span className="mono-label">{k}</span><b>{v}</b></div>
+        ))}
+      </div>
+      <div className="mono-label mt-2">MODULE FEATURES</div>
+      <div className="row mt-1" style={{ gap: 6 }}>
+        {m.features.map((f) => <span key={f} className="chip" style={{ cursor: "default" }}>{f}</span>)}
+      </div>
+      <div className="small mt-2" style={{ letterSpacing: "0.08em" }}>{m.footer}</div>
+      <Link to={m.href} className="btn primary mt-2" style={{ width: "100%" }}>{m.cta}</Link>
+    </aside>
   )
 }
 
@@ -311,42 +385,6 @@ function SectionHud() {
   }, [])
   return (
     <div className="sec-hud" ref={ref} aria-hidden>{label}</div>
-  )
-}
-
-function EngineChip() {
-  const [chunks, setChunks] = useState<number | null>(null)
-  const [provider, setProvider] = useState<string>("")
-  const [keys, setKeys] = useState<number | null>(null)
-  const [online, setOnline] = useState<boolean | null>(null)
-  useEffect(() => {
-    fetch("/api/health").then((r) => r.json()).then((d) => setChunks(d.index_chunks)).catch(() => setOnline(false))
-    const poll = () =>
-      fetch("/api/system/status")
-        .then((r) => r.json())
-        .then((d) => {
-          setOnline(true)
-          setProvider((d.tiers?.serving_provider || "local").toUpperCase())
-          const gp = (d.tiers?.providers || []).find((p: any) => p.provider === "gemini")
-          if (gp?.pool) setKeys(gp.pool.healthy)
-        })
-        .catch(() => setOnline(false))
-    poll()
-    const t = setInterval(poll, 30000)
-    return () => clearInterval(t)
-  }, [])
-  return (
-    <span className="engine-chip">
-      <span className={`pulse ${online === false ? "down" : ""}`} />{" "}
-      {online === false ? (
-        <>engine: standby · link down · retrying</>
-      ) : (
-        <>
-          engine: {provider || "…"} · {chunks ? `${chunks.toLocaleString()} chunks` : "warming up"}
-          {keys !== null && keys > 0 ? ` · ${keys} api key${keys > 1 ? "s" : ""} pooled` : ""} · guardrails on
-        </>
-      )}
-    </span>
   )
 }
 

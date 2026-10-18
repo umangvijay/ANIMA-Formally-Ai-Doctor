@@ -72,8 +72,8 @@
 
   /* type */
   --serif: "Fraunces", Georgia, "Times New Roman", serif;
-  --sans: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: "Space Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* geometry */
   --radius: 10px;
@@ -1493,74 +1493,74 @@ footer.site {
    signal color; amber is reserved for flags. Day variant: mint paper.
    ======================================================================== */
 [data-theme="light"] {
-  /* Deep Garden day — mint paper, ink signals, same teal/amber accents */
-  --paper: #edf4ee;
-  --paper-2: #e0ece3;
-  --card: #f8fcf8;
-  --card-glass: rgba(248, 252, 248, 0.82);
-  --ink: #12241c;
-  --ink-soft: #3e5c4e;
-  --ink-faint: #5e7a6c;
-  --pine: #0e6b52;
-  --pine-deep: #0a5340;
-  --pine-tint: rgba(14, 107, 82, 0.09);
-  --amber: #b06f26;
+  /* ANIMA light — warm bone paper, the body in daylight */
+  --paper: #f7f0e6;
+  --paper-2: #efe4d4;
+  --card: #fffaf2;
+  --card-glass: rgba(255, 250, 242, 0.8);
+  --ink: #221408;
+  --ink-soft: #6b4f38;
+  --ink-faint: #94765c;
+  --pine: #b06f26;
+  --pine-deep: #8f5316;
+  --pine-tint: rgba(176, 111, 38, 0.1);
+  --amber: #c77e32;
   --amber-ink: #8f5316;
-  --amber-soft: rgba(176, 111, 38, 0.13);
-  --clay: #c96f4a;
-  --clay-soft: rgba(201, 111, 74, 0.12);
-  --sage: #3d7a5c;
-  --sage-soft: rgba(61, 122, 92, 0.12);
-  --hairline: #cfe0d2;
-  --hairline-strong: #acc4b1;
-  --grain: rgba(20, 50, 38, 0.05);
-  --shadow: 0 1px 2px rgba(20, 50, 38, 0.07), 0 10px 30px -14px rgba(20, 50, 38, 0.2);
-  --shadow-lg: 0 2px 4px rgba(20, 50, 38, 0.08), 0 24px 60px -24px rgba(20, 50, 38, 0.3);
-  --glass-bg: rgba(248, 252, 248, 0.62);
-  --glass-bg-strong: rgba(248, 252, 248, 0.88);
-  --glass-border: rgba(14, 107, 82, 0.17);
-  --glass-shadow: 0 18px 50px -18px rgba(20, 50, 38, 0.28);
+  --amber-soft: rgba(199, 126, 50, 0.13);
+  --clay: #bc4f31;
+  --clay-soft: rgba(188, 79, 49, 0.12);
+  --sage: #a0743c;
+  --sage-soft: rgba(160, 116, 60, 0.12);
+  --hairline: #e2d2bc;
+  --hairline-strong: #cdb595;
+  --grain: rgba(80, 50, 20, 0.045);
+  --shadow: 0 1px 2px rgba(60, 35, 15, 0.07), 0 10px 30px -14px rgba(60, 35, 15, 0.2);
+  --shadow-lg: 0 2px 4px rgba(60, 35, 15, 0.08), 0 24px 60px -24px rgba(60, 35, 15, 0.3);
+  --glass-bg: rgba(255, 250, 242, 0.6);
+  --glass-bg-strong: rgba(255, 250, 242, 0.88);
+  --glass-border: rgba(34, 20, 8, 0.15);
+  --glass-shadow: 0 18px 50px -18px rgba(60, 35, 15, 0.3);
   --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.75);
-  --spot-hi: rgba(14, 107, 82, 0.08);
-  --on-pine: #f2faf5;
-  --code-bg: #12241c;
-  --code-ink: #cfe8dc;
+  --spot-hi: rgba(176, 111, 38, 0.08);
+  --on-pine: #fff7ec;
+  --code-bg: #221408;
+  --code-ink: #ecd9c8;
   --scanline: transparent;
 }
 [data-theme="dark"] {
-  /* Deep Garden night — forest-black glass, teal signals, amber flags */
-  --paper: #0a100d;
-  --paper-2: #0e1713;
-  --card: #12201a;
-  --card-glass: rgba(18, 32, 26, 0.62);
-  --ink: #e4f0e8;
-  --ink-soft: #9db8aa;
-  --ink-faint: #6f8f7f;
-  --pine: #2ce6b8;
-  --pine-deep: #22c69d;
-  --pine-tint: rgba(44, 230, 184, 0.09);
-  --amber: #d08a3e;
-  --amber-ink: #e3b075;
-  --amber-soft: rgba(208, 138, 62, 0.14);
-  --clay: #e07a5f;
-  --clay-soft: rgba(224, 122, 95, 0.14);
-  --sage: #7fd6b8;
-  --sage-soft: rgba(127, 214, 184, 0.13);
-  --hairline: #1c2f27;
-  --hairline-strong: #2b463a;
-  --grain: rgba(180, 240, 215, 0.035);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 30px -14px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.4), 0 24px 60px -24px rgba(0, 0, 0, 0.7);
-  --glass-bg: rgba(14, 26, 21, 0.55);
-  --glass-bg-strong: rgba(14, 26, 21, 0.86);
-  --glass-border: rgba(44, 230, 184, 0.16);
-  --glass-shadow: 0 22px 60px -20px rgba(0, 0, 0, 0.65);
-  --glass-inner: inset 0 1px 0 rgba(140, 240, 205, 0.1);
-  --spot-hi: rgba(44, 230, 184, 0.12);
-  --on-pine: #071310;
-  --code-bg: #0a1a16;
-  --code-ink: #cfe8dc;
-  --scanline: rgba(44, 230, 184, 0.02);
+  /* ANIMA night — inside the living body: near-black warm dark, one amber accent */
+  --paper: #070403;
+  --paper-2: #0c0705;
+  --card: #140b08;
+  --card-glass: rgba(24, 13, 9, 0.6);
+  --ink: #f3e9df;
+  --ink-soft: #c4a68f;
+  --ink-faint: #96755f;
+  --pine: #f5a45c;
+  --pine-deep: #e08a3e;
+  --pine-tint: rgba(245, 164, 92, 0.1);
+  --amber: #f5a45c;
+  --amber-ink: #f8bd85;
+  --amber-soft: rgba(245, 164, 92, 0.13);
+  --clay: #e86a4a;
+  --clay-soft: rgba(232, 106, 74, 0.14);
+  --sage: #d9a86c;
+  --sage-soft: rgba(217, 168, 108, 0.12);
+  --hairline: #241410;
+  --hairline-strong: #382019;
+  --grain: rgba(245, 200, 150, 0.03);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.55), 0 24px 60px -24px rgba(0, 0, 0, 0.85);
+  --glass-bg: rgba(24, 13, 9, 0.7);
+  --glass-bg-strong: rgba(24, 13, 9, 0.92);
+  --glass-border: rgba(245, 164, 92, 0.16);
+  --glass-shadow: 0 22px 60px -20px rgba(0, 0, 0, 0.8);
+  --glass-inner: inset 0 1px 0 rgba(245, 180, 120, 0.1);
+  --spot-hi: rgba(245, 164, 92, 0.12);
+  --on-pine: #1a0d05;
+  --code-bg: #0c0705;
+  --code-ink: #ecd9c8;
+  --scanline: rgba(245, 164, 92, 0.018);
 }
 
 /* ---- scroll hint at the hero's foot ---- */
@@ -1845,4 +1845,55 @@ footer.site {
 .chatgrid { grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; }
 @media (min-width: 1440px) {
   .appmain { max-width: 1320px; }
+}
+
+
+/* ======================= 27 ANIMA LANDING ======================= */
+.anima-wordmark {
+  font-size: clamp(3rem, 6vw, 4.6rem) !important;
+  letter-spacing: -0.02em;
+  margin: 0 0 10px !important;
+}
+.module-dock {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+  z-index: 3; display: flex; gap: 7px; flex-wrap: wrap; justify-content: center;
+  padding: 8px; border-radius: 999px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), var(--glass-inner);
+}
+.dock-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  border: 1px solid transparent; background: transparent; cursor: pointer;
+  font-family: var(--mono); font-size: 0.62rem; font-weight: 600;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft);
+  border-radius: 999px; padding: 8px 13px; transition: all 0.2s ease;
+}
+.dock-chip:hover { color: var(--amber-ink); background: var(--pine-tint); }
+.dock-chip.on { border-color: color-mix(in srgb, var(--amber) 45%, transparent); color: var(--amber-ink); background: var(--amber-soft); }
+.dock-dot { width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0; }
+.dock-sub { color: var(--ink-faint); letter-spacing: 0.08em; text-transform: lowercase; }
+@media (max-width: 760px) {
+  .module-dock { width: calc(100vw - 24px); bottom: 8px; }
+  .dock-sub { display: none; }
+}
+
+.module-panel {
+  position: fixed; right: 18px; top: calc(var(--nav-h) + 14px); bottom: 18px; z-index: 320;
+  width: min(440px, calc(100vw - 36px));
+  border-radius: 20px; padding: 26px 26px 22px; overflow-y: auto;
+  animation: pageIn 0.3s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+.facts-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px;
+}
+.facts-grid .fact {
+  border: 1px solid var(--hairline); border-radius: 12px; padding: 10px 12px;
+  background: var(--glass-bg);
+}
+.facts-grid .fact b { display: block; font-size: 0.95rem; margin-top: 2px; font-family: var(--mono); }
+@media (max-width: 760px) {
+  .module-panel { left: 12px; right: 12px; width: auto; top: auto; bottom: 12px; max-height: 70vh; }
 }

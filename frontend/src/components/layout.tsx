@@ -60,7 +60,14 @@ export function SiteNav() {
   }, [])
 
   const links = [
-    ["/features", t("nav.features")],
+    ["/", "Home"],
+    ["/features", t("nav.modules")],
+    ["/docs", t("nav.docs")],
+    ["/pricing", t("nav.pricing")],
+  ] as const
+  const mobileLinks = [
+    ["/", "Home"],
+    ["/features", t("nav.modules")],
     ["/pricing", t("nav.pricing")],
     ["/docs", t("nav.docs")],
     ["/blog", t("nav.blog")],
@@ -75,7 +82,7 @@ export function SiteNav() {
         <div className="wrap nav-inner">
           <Link to="/" className="row" style={{ gap: 10, color: "inherit" }}>
             <Logo size={30} />
-            <span className="brand-mono">Auscula<b>.</b></span>
+            <span className="brand-mono">ANIMA<b>.</b></span>
           </Link>
           <nav className="nav-links" aria-label="Primary">
             {links.map(([to, label]) => (
@@ -143,7 +150,7 @@ export function SiteNav() {
       </header>
       {menuOpen && (
         <nav className="mobile-menu" aria-label="Mobile">
-          {links.map(([to, label]) => (
+          {mobileLinks.map(([to, label]) => (
             <NavLink key={to} to={to} className={({ isActive }) => (isActive ? "active" : "")}>
               {label}
             </NavLink>

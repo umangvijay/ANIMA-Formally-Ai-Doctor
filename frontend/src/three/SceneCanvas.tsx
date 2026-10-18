@@ -44,7 +44,7 @@ export function useDarkScene(): boolean {
   return dark
 }
 
-const DeepGardenScene = lazy(() => import("./DeepGardenScene"))
+const LivingBodyScene = lazy(() => import("./LivingBodyScene"))
 
 /* Hosts the merged 3D hero scene. Call sites guarantee WebGL capability;
    the scene is code-split so three.js never loads for incapable visitors.
@@ -53,7 +53,7 @@ export function SceneCanvas() {
   return (
     <div className="scene-host" aria-hidden>
       <Suspense fallback={null}>
-        <DeepGardenScene />
+        <LivingBodyScene />
       </Suspense>
     </div>
   )
