@@ -117,7 +117,7 @@ export function AppLayout() {
           <NavLink to="/" className="row" style={{ gap: 10, color: "inherit" }}>
             <Logo size={30} />
             <span className="serif" style={{ fontSize: "1.25rem", fontWeight: 620 }}>
-              Auscula<span style={{ color: "var(--amber)" }}> Vedastra</span>
+              Auscula
             </span>
           </NavLink>
           <div className="nav-cta">

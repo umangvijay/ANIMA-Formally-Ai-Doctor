@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     )
 
     # ---- Brand ----
-    app_name: str = "Auscula Vedastra"
+    app_name: str = "Auscula"
     app_tagline: str = "Hear what your body is saying."
 
     # ---- Runtime ----

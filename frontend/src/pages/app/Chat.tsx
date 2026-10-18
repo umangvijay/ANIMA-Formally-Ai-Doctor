@@ -255,7 +255,7 @@ export function Chat() {
     const body = messages
       .map((m) => (m.role === "user" ? `### You\n\n${m.content}` : `### Auscula\n\n${m.content}`))
       .join("\n\n---\n\n")
-    const mdText = `# Auscula Vedastra — ${title}\n\n_Exported ${new Date().toLocaleString()} · informational only, not medical advice._\n\n${body}\n`
+    const mdText = `# Auscula — ${title}\n\n_Exported ${new Date().toLocaleString()} · informational only, not medical advice._\n\n${body}\n`
     const blob = new Blob([mdText], { type: "text/markdown" })
     const a = document.createElement("a")
     a.href = URL.createObjectURL(blob)
@@ -335,6 +335,7 @@ export function Chat() {
                 <button className="btn ghost small" onClick={regenerate} disabled={streaming} title="Regenerate last answer">↻</button>
               </>
             )}
+            <button className="btn primary small" onClick={newThread} title="Start a new conversation">+ New</button>
           </div>
         </div>
         {messages.length === 0 && !streaming && (
@@ -487,7 +488,6 @@ export function Chat() {
       </div>
 
       <aside>
-        <button className="btn primary" style={{ width: "100%" }} onClick={newThread}>+ New conversation</button>
         <input
           className="mt-2"
           placeholder="Search conversations…"
@@ -565,13 +565,6 @@ export function Chat() {
             ↓ Export conversation (.md)
           </button>
         )}
-        <div className="card flat mt-3" style={{ padding: 16 }}>
-          <div className="row" style={{ gap: 8 }}>
-            <Icon name="report" size={16} /> <b style={{ fontSize: "0.9rem" }}>Have a report?</b>
-          </div>
-          <p className="small" style={{ margin: "8px 0" }}>Upload blood work, X-rays, discharge summaries — analysis reads them against your history.</p>
-          <Link to="/app/reports" className="btn outline small" style={{ width: "100%" }}>Open reports →</Link>
-        </div>
       </aside>
     </div>
   )
@@ -586,43 +579,24 @@ function profileSummary(p: Record<string, string>) {
 }
 
 function Welcome({ onPick, name, digest }: { onPick: (q: string) => void; name: string; digest: any }) {
+  const flagged = (digest?.latest_abnormal || [])[0]
   return (
     <div className="center" style={{ padding: "44px 10px" }}>
       <h2 style={{ fontSize: "clamp(1.5rem, 3vw, 2.1rem)" }}>
         {name ? `Hello, ${name}. ` : ""}What's going on <em className="accent">today?</em>
       </h2>
-      <p className="muted" style={{ maxWidth: "50ch", margin: "12px auto" }}>
-        Describe what you feel — duration, severity, anything unusual. I'll ground the answer in indexed
-        medical knowledge and live evidence, and tell you honestly when a doctor should look at this.
+      <p className="muted" style={{ maxWidth: "46ch", margin: "10px auto" }}>
+        Describe what you feel or paste lab values — I'll ground the answer in medical
+        evidence and tell you honestly when a doctor should look.
       </p>
-      {digest && (digest.reports > 0 || digest.messages > 0) && (
-        <div className="row" style={{ justifyContent: "center", gap: 8, flexWrap: "wrap" }}>
-          {digest.reports > 0 && (
-            <span className="badge pine">
-              {digest.reports} report{digest.reports > 1 ? "s" : ""} on file
-              {digest.last_report_at ? ` · last ${new Date(digest.last_report_at).toLocaleDateString()}` : ""}
-            </span>
-          )}
-          {digest.messages > 0 && <span className="badge ghost">{digest.messages} questions asked</span>}
-          {(digest.latest_abnormal || []).slice(0, 2).map((x: any, i: number) => (
-            <span key={i} className="badge amber" title={x.plain_language}>
-              {x.parameter} {x.value} · {x.direction}
-            </span>
-          ))}
-          {(digest.trends || []).slice(0, 2).map((tr: any, i: number) => (
-            <span key={`t${i}`} className="badge sage">
-              {tr.parameter} {tr.from} → {tr.to} ({tr.direction})
-            </span>
-          ))}
-        </div>
+      {flagged && (
+        <p className="small" style={{ margin: "0 auto 4px" }}>
+          Last flag: <b>{flagged.parameter} {flagged.value}</b> ({flagged.direction}) —{" "}
+          <Link to="/app/reports" style={{ color: "var(--pine)" }}>review reports</Link>
+        </p>
       )}
       <div className="row mt-2" style={{ justifyContent: "center" }}>
-        {[
-          "Headache and stiff neck since morning",
-          "Blood in my stool — should I worry?",
-          "Persistent dry cough for 3 weeks",
-          "Swollen ankle after a fall",
-        ].map((q) => (
+        {["Headache since morning", "Tired and dizzy when standing", "HbA1c 6.8 — what does it mean"].map((q) => (
           <button key={q} className="chip" onClick={() => onPick(q)}>{q}</button>
         ))}
       </div>

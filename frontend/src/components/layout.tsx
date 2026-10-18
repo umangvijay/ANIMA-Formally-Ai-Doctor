@@ -173,7 +173,7 @@ export function SiteFooter() {
             <div className="row" style={{ gap: 10, marginBottom: 14 }}>
               <Logo size={28} />
               <span className="serif" style={{ fontSize: "1.2rem", fontWeight: 620 }}>
-                Auscula<span style={{ color: "var(--amber)" }}> Vedastra</span>
+                Auscula
               </span>
             </div>
             <p className="small" style={{ maxWidth: "30ch" }}>

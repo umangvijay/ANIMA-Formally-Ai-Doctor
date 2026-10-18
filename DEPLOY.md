@@ -1,4 +1,4 @@
-# Deploying Auscula Vedastra — GCP first, then any cloud
+# Deploying Auscula — GCP first, then any cloud
 
 The app ships as **two plain containers** (FastAPI API + nginx web), so it runs
 on any platform that runs containers. State is externalized: **Postgres** via

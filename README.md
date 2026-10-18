@@ -1,4 +1,4 @@
-# Auscula Vedastra — Hear what your body is saying
+# Auscula — Hear what your body is saying
 
 > **Auscula** — from Latin *auscultare*, "to listen": the root of *auscultation*, how clinicians hear the
 > body's signals. **Vedastra** — Sanskrit *veda* (knowledge) + *astra* (instrument, star): the
@@ -6,7 +6,7 @@
 >
 > Built by **Umang Vijay** — [godumang35@gmail.com](mailto:godumang35@gmail.com) · [LinkedIn](https://www.linkedin.com/in/umangvijay/) · [GitHub](https://github.com/umangvijay)
 
-Auscula Vedastra is a medical **information** system: describe what you feel or upload any health report, and get a
+Auscula is a medical **information** system: describe what you feel or upload any health report, and get a
 structured, cited, safety-screened explanation — powered by a three-tier AI stack that keeps working when
 cloud providers don't. It is **not a medical device and does not diagnose**; it explains and tells you when
 to see a professional.

@@ -236,7 +236,7 @@ def shared_report(token: str, db: Session = Depends(get_db)):
         "filename": report.filename, "kind": report.kind,
         "created_at": report.created_at.isoformat() if report.created_at else None,
         "analysis": analysis, "parameters": params,
-        "note": "Shared read-only via Auscula Vedastra — AI-generated, informational only.",
+        "note": "Shared read-only via Auscula — AI-generated, informational only.",
     }
 
 

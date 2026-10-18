@@ -180,7 +180,7 @@ def create_app() -> FastAPI:
     @app.get("/api/version")
     def version():
         s = get_settings()
-        return {"app": "Auscula Vedastra", "version": s.app_version, "environment": s.environment}
+        return {"app": "Auscula", "version": s.app_version, "environment": s.environment}
 
     @app.get("/api/health")
     def health():

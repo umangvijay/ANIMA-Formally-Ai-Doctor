@@ -68,7 +68,7 @@ def _run_email_digest() -> None:
                 + (f"<p>Last flagged values: <b>{', '.join(flagged)}</b></p>" if flagged else "<p>Nothing flagged — nice.</p>")
                 + "<p style='color:#666'>AI-generated, informational only — always confirm with a clinician.</p>"
             )
-            if send_raw_email(decrypt(u.email) or "", "Your week in health — Auscula Vedastra", html):
+            if send_email(decrypt(u.email) or "", "Your week in health — Auscula", html):
                 sent += 1
     print(f"email digest sent to {sent} users")
 

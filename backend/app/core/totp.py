@@ -31,7 +31,7 @@ def verify(secret: str, code: str, window: int = 1) -> bool:
     return any(hmac.compare_digest(_code(secret, counter + off), code) for off in range(-window, window + 1))
 
 
-def otpauth_url(secret: str, email: str, issuer: str = "Auscula Vedastra") -> str:
+def otpauth_url(secret: str, email: str, issuer: str = "Auscula") -> str:
     from urllib.parse import quote
 
     return (f"otpauth://totp/{quote(issuer)}:{quote(email)}?secret={secret}"

@@ -1817,3 +1817,24 @@ footer.site {
   .chat-header { border-radius: 12px; }
 }
 @media print { .chat-header { display: none !important; } }
+
+
+/* ======================= 25 CHAT RAIL READABILITY ======================= */
+.chatgrid { grid-template-columns: 1fr 320px; gap: 28px; }
+.chatgrid aside { padding-left: 6px; border-left: 1px solid var(--hairline); padding-left: 22px; }
+.chatgrid aside .thread-row {
+  margin-bottom: 7px; padding: 3px 4px;
+}
+.chatgrid aside .thread-btn {
+  color: var(--ink) !important;
+  font-size: 0.9rem !important;
+  font-weight: 550;
+  padding: 10px 6px 10px 12px;
+}
+.chatgrid aside .thread-row.active .thread-btn { color: var(--pine) !important; }
+.chatgrid aside .small, .chatgrid aside input { color: var(--ink-soft); }
+.chatgrid aside input::placeholder { color: var(--ink-faint); }
+@media (max-width: 900px) {
+  .chatgrid { grid-template-columns: 1fr; }
+  .chatgrid aside { border-left: none; padding-left: 0; }
+}

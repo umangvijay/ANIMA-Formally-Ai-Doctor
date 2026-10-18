@@ -1,4 +1,4 @@
-"""Auscula Vedastra CLI — index, serve, evolve, heal, users.
+"""Auscula CLI — index, serve, evolve, heal, users.
 
     python -m app.cli index build [--full]
     python -m app.cli serve
