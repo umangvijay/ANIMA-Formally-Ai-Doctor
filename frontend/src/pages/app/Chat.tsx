@@ -316,9 +316,27 @@ export function Chat() {
 
   const user = getUser()
 
+  const activeThread = threads.find((t) => t.id === threadId)
+
   return (
     <div className="chatgrid">
-      <div>
+      <div className="chat-col">
+        <div className="chat-header glass-up">
+          <div className="row" style={{ gap: 10, minWidth: 0 }}>
+            <span className="chat-header-icon">🫀</span>
+            <b className="chat-title" title={activeThread?.title || "New conversation"}>
+              {activeThread?.title || "New conversation"}
+            </b>
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            {messages.length > 0 && (
+              <>
+                <button className="btn ghost small" onClick={exportThread} title="Download as markdown">↓ .md</button>
+                <button className="btn ghost small" onClick={regenerate} disabled={streaming} title="Regenerate last answer">↻</button>
+              </>
+            )}
+          </div>
+        </div>
         {messages.length === 0 && !streaming && (
           <Welcome onPick={(q) => { setInput(q); setTimeout(send, 30) }} name={user?.full_name?.split(" ")[0] || ""} digest={digest} />
         )}
@@ -395,7 +413,7 @@ export function Chat() {
         )}
         <div ref={bottom} />
 
-        <div className="composer">
+        <div className="composer chat-composer">
           <div className="box">
             <textarea
               placeholder="Describe symptoms, ask a follow-up, paste lab values…"

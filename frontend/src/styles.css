@@ -1761,3 +1761,59 @@ footer.site {
   border: 1px solid color-mix(in srgb, var(--sage) 45%, transparent);
   color: var(--sage); border-radius: 999px; padding: 6px 13px; font-weight: 700; font-size: 0.8rem;
 }
+
+
+/* ======================= 24 WORKSPACE & CHAT v2 ======================= */
+.chat-col { min-width: 0; display: flex; flex-direction: column; }
+.chat-header {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 12px 18px; border-radius: 14px; margin-bottom: 18px;
+  border: 1px solid var(--glass-border);
+}
+.chat-header-icon { font-size: 1.05rem; }
+.chat-title {
+  font-family: var(--serif); font-size: 1.08rem; font-weight: 560; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.chat-composer .box { border-radius: 18px; }
+
+/* messages: cleaner rhythm + refined bubbles */
+.chatgrid .msg { margin-bottom: 26px; }
+.chatgrid .msg .who { margin-bottom: 9px; }
+.chatgrid .msg .bubble { padding: 16px 20px; line-height: 1.65; }
+.chatgrid .msg.user .bubble {
+  border-radius: 16px 16px 4px 16px;
+  background: color-mix(in srgb, var(--pine) 10%, var(--glass-bg));
+}
+.chatgrid .msg.assistant .bubble {
+  border-radius: 4px 16px 16px 16px;
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), var(--glass-inner);
+}
+.chatgrid .bubble .md { font-size: 0.97rem; }
+
+/* sidebar thread rail: lighter rows, hover reveal actions */
+.chatgrid aside .thread-row { background: transparent; border-color: transparent; }
+.chatgrid aside .thread-row:hover { background: var(--pine-tint); border-color: var(--glass-border); }
+.chatgrid aside .thread-row.active {
+  background: var(--pine-tint); border-color: color-mix(in srgb, var(--pine) 40%, transparent);
+}
+.chatgrid aside .thread-btn { font-size: 0.84rem; }
+
+/* app shell: glass nav rail + soft page backdrop */
+.appshell { background: transparent; }
+.appnav {
+  position: sticky; top: calc(var(--nav-h) + 12px); align-self: start;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  border: 1px solid var(--glass-border); border-radius: 16px;
+  box-shadow: var(--glass-shadow), var(--glass-inner);
+}
+.appmain { background: transparent; }
+
+@media (max-width: 1020px) {
+  .appnav { position: static; border-radius: 12px; }
+  .chat-header { border-radius: 12px; }
+}
+@media print { .chat-header { display: none !important; } }

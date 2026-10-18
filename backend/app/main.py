@@ -177,6 +177,11 @@ def create_app() -> FastAPI:
 
         return Response(render(), media_type="text/plain; version=0.0.4")
 
+    @app.get("/api/version")
+    def version():
+        s = get_settings()
+        return {"app": "Auscula Vedastra", "version": s.app_version, "environment": s.environment}
+
     @app.get("/api/health")
     def health():
         from app.services.rag.store import count

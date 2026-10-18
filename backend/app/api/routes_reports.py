@@ -76,6 +76,12 @@ async def upload_and_analyze(
     try:
         result = await analyze_report(row.id, user.id, row.filename, mime, data, note=note[:500])
         accounts.bump_usage(db, user.id, "reports")
+        try:
+            from app.services.storage import archive_original
+
+            row.meta_json = {**(row.meta_json or {}), "original": archive_original(row.filename, data, row.id)}
+        except Exception:
+            pass
         db.commit()
     except Exception as e:
         db.delete(row)

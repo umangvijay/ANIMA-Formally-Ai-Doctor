@@ -1,0 +1,47 @@
+# GCP Cloud Build → Artifact Registry → Cloud Run (api + web)
+# Usage:
+#   gcloud builds submit --config deploy/cloudbuild.yaml --project YOUR_PROJECT
+# Prereqs: enable cloudbuild.googleapis.com, run.googleapis.com, artifactregistry.googleapis.com;
+# create the AR repo; give the Cloud Build SA roles/run.admin + roles/iam.serviceAccountUser.
+substitutions:
+  _REGION: us-central1
+  _PROJECT: your-project-id
+  _VERTEX_SA: auscula-runtime@your-project-id.iam.gserviceaccount.com
+
+steps:
+  - name: "gcr.io/cloud-builders/docker"
+    args: ["build", "-t", "${_REGION}-docker.pkg.dev/${_PROJECT}/auscula/api:${SHORT_SHA}", "./backend"]
+  - name: "gcr.io/cloud-builders/docker"
+    args: ["build", "-t", "${_REGION}-docker.pkg.dev/${_PROJECT}/auscula/web:${SHORT_SHA}", "./frontend"]
+  - name: "gcr.io/cloud-builders/docker"
+    args: ["push", "${_REGION}-docker.pkg.dev/${_PROJECT}/auscula/api:${SHORT_SHA}"]
+  - name: "gcr.io/cloud-builders/docker"
+    args: ["push", "${_REGION}-docker.pkg.dev/${_PROJECT}/auscula/web:${SHORT_SHA}"]
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - auscula-api
+      - --image=${_REGION}-docker.pkg.dev/${_PROJECT}/auscula/api:${SHORT_SHA}
+      - --region=${_REGION}
+      - --service-account=${_VERTEX_SA}
+      - --set-env-vars=ENVIRONMENT=production,RUN_BACKGROUND_LOOPS=true,VERTEX_PROJECT=${_PROJECT}
+      - --set-secrets=SECRET_KEY=auscula-secret-key:latest,MASTER_ENCRYPTION_KEY=auscula-master-key:latest
+      - --allow-unauthenticated
+      - --min-instances=0
+      - --max-instances=4
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - auscula-web
+      - --image=${_REGION}-docker.pkg.dev/${_PROJECT}/auscula/web:${SHORT_SHA}
+      - --region=${_REGION}
+      - --set-env-vars=API_UPSTREAM=https://auscula-api-${_REGION}.a.run.app
+      - --allow-unauthenticated
+
+images:
+  - "${_REGION}-docker.pkg.dev/${_PROJECT}/auscula/api:${SHORT_SHA}"
+  - "${_REGION}-docker.pkg.dev/${_PROJECT}/auscula/web:${SHORT_SHA}"

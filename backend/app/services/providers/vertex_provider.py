@@ -11,6 +11,7 @@ found, available() returns False and routing continues to HF/local.
 """
 from __future__ import annotations
 
+import json
 import time
 
 import httpx
@@ -25,7 +26,7 @@ class VertexProvider(BaseProvider):
     tier = 1
     supports_vision = True
     supports_json = True
-    supports_stream = False
+    supports_stream = True
 
     def __init__(self) -> None:
         super().__init__()
@@ -48,16 +49,92 @@ class VertexProvider(BaseProvider):
             return False
 
     def _token(self) -> str:
+        """ADC on Google Cloud (metadata server); VERTEX_SA_JSON (raw or base64
+        service-account JSON) lets non-GCP clouds (AWS/Azure/Oracle) use Vertex."""
         now = time.time()
-        if self._creds is None or now - self._token_ts > 3000:
-            from google.auth import default
-            from google.auth.transport.requests import Request
+        if self._creds is not None and now - self._token_ts < 3000 and getattr(self._creds, "valid", True) and not getattr(self._creds, "expired", False):
+            return self._creds.token
+        from google.auth.transport.requests import Request
 
-            creds, project = default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+        s = get_settings()
+        if s.vertex_sa_json:
+            import base64
+
+            raw = s.vertex_sa_json
+            if not raw.lstrip().startswith("{"):
+                raw = base64.b64decode(raw).decode()
+            from google.oauth2 import service_account
+
+            creds = service_account.Credentials.from_service_account_info(
+                json.loads(raw), scopes=["https://www.googleapis.com/auth/cloud-platform"]
+            )
             creds.refresh(Request())
             self._creds = creds
-            self._token_ts = now
+        else:
+            from google.auth import default
+
+            creds, _project = default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+            creds.refresh(Request())
+            self._creds = creds
+        self._token_ts = now
         return self._creds.token
+
+    def stream(self, system: str, messages: list[dict], ctx: CallContext):
+        """Streaming via :streamGenerateContent?alt=sse — same wire format as
+        the Gemini API. Yields text deltas; raises ProviderError on failure."""
+        s = get_settings()
+        start = time.time()
+        try:
+            token = self._token()
+        except Exception as e:
+            raise ProviderError(f"vertex auth: {str(e)[:120]}")
+        payload: dict = {
+            "system_instruction": {"parts": [{"text": system}]},
+            "contents": [
+                {"role": "model" if m.get("role") == "assistant" else "user", "parts": [{"text": m.get("content", "")}]}
+                for m in messages
+            ],
+            "generationConfig": {"temperature": ctx.temperature, "maxOutputTokens": ctx.max_tokens},
+        }
+        if ctx.json_mode:
+            payload["generationConfig"]["responseMimeType"] = "application/json"
+        last_err = "no_model"
+        for model in s.vertex_model_list:
+            try:
+                with self._client.stream(
+                    "POST",
+                    self._endpoint(model).replace(":generateContent", ":streamGenerateContent"),
+                    params={"alt": "sse"},
+                    headers={"Authorization": f"Bearer {token}"},
+                    json=payload,
+                ) as resp:
+                    if resp.status_code == 404:
+                        last_err = f"model {model} not found in {s.vertex_region}"
+                        continue
+                    if resp.status_code != 200:
+                        last_err = f"HTTP {resp.status_code}: {resp.text[:120]}"
+                        self.record_failure(last_err)
+                        continue
+                    got_any = False
+                    for line in resp.iter_lines():
+                        if not line or not line.startswith("data:"):
+                            continue
+                        try:
+                            chunk = json.loads(line[5:].strip())
+                            parts = (chunk.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
+                            text = "".join(p.get("text", "") for p in parts)
+                        except Exception:
+                            continue
+                        if text:
+                            got_any = True
+                            yield text
+                    if got_any:
+                        self.record_success()
+                        return
+                    last_err = "empty_stream"
+            except httpx.HTTPError as e:
+                last_err = f"network: {str(e)[:120]}"
+        raise ProviderError(last_err)
 
     def _endpoint(self, model: str) -> str:
         s = get_settings()

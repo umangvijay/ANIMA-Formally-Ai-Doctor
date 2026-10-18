@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     vertex_project: str = ""
     vertex_region: str = "us-central1"
     vertex_models: str = "gemini-2.0-flash,gemini-2.5-flash"
+    vertex_sa_json: str = ""         # service-account JSON (raw or base64) for Vertex from ANY cloud
+    gcs_bucket: str = ""             # optional: archive original uploads to a GCS bucket
+    app_version: str = "1.0.0"
 
     # ---- Tier 2: HuggingFace — one token OR a pool ----
     hf_token: str = ""
