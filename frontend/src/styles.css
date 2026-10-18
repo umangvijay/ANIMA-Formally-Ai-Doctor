@@ -1838,3 +1838,11 @@ footer.site {
   .chatgrid { grid-template-columns: 1fr; }
   .chatgrid aside { border-left: none; padding-left: 0; }
 }
+
+
+/* ======================= 26 WIDE WORKSPACE (rail hugs the right edge) ======================= */
+.appmain { max-width: 1240px; }
+.chatgrid { grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; }
+@media (min-width: 1440px) {
+  .appmain { max-width: 1320px; }
+}
