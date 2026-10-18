@@ -97,6 +97,16 @@ export function BodyConsole({ name }: { name?: string }) {
         {checkedToday && <p className="small mt-1" style={{ margin: "6px 0 0" }}>Logged — see you tomorrow. Streak: {checkins?.streak ?? 0} day(s).</p>}
       </div>
 
+      <div className="module-links">
+        {["ascula", "reflex", "cortex", "marrow"].map((id) => (
+          <button key={id} className="module-link" onClick={() => {
+            window.dispatchEvent(new CustomEvent("vl-zoom-module", { detail: id }))
+            window.dispatchEvent(new CustomEvent("vl-open-module", { detail: id }))
+          }}>
+            {id.toUpperCase()}
+          </button>
+        ))}
+      </div>
       <div className="hc-caption">worsened markers worth watching: {worsened.length ? worsened.map((w) => w.parameter).join(", ") : "none"} · data encrypted</div>
     </div>
   )

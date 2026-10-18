@@ -1926,3 +1926,17 @@ footer.site {
 
 /* mono discipline for badges */
 .badge { font-family: var(--mono); }
+
+
+/* module links inside the hero cards (replaces the floating dock) */
+.module-links { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.module-link {
+  border: 1px solid var(--hairline-strong); background: transparent; color: var(--ink-soft);
+  font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; border-radius: 999px; padding: 6px 11px; cursor: pointer;
+  transition: all 0.2s ease;
+}
+.module-link:hover { border-color: var(--amber); color: var(--amber-ink); background: var(--amber-soft); transform: translateY(-1px); }
+
+/* the panel is fixed; its console-frame brackets inherit the positioning context */
+.module-panel.console-frame { position: fixed; }

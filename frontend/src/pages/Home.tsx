@@ -27,6 +27,13 @@ export default function Home() {
   const [organ, setOrgan] = useState<{ name: string; loading: boolean; snippets: any[] } | null>(null)
   const [module, setModule] = useState<string | null>(null)
 
+  // BodyConsole module links open panels via event (the console lives inside the hero)
+  useEffect(() => {
+    const onOpen = (e: Event) => setModule(String((e as CustomEvent).detail || ""))
+    window.addEventListener("vl-open-module", onOpen)
+    return () => window.removeEventListener("vl-open-module", onOpen)
+  }, [])
+
   useEffect(() => {
     let dead = false
     let last = 0
@@ -80,7 +87,17 @@ export default function Home() {
                   Meet Ascula
                 </button>
               </div>
-              <div className="hc-caption">ASULA · REFLEX · CORTEX · MARROW — one living system</div>
+              <div className="module-links">
+                {["ascula", "reflex", "cortex", "marrow"].map((id) => (
+                  <button key={id} className="module-link" onClick={() => {
+                    setModule(id)
+                    window.dispatchEvent(new CustomEvent("vl-zoom-module", { detail: id }))
+                  }}>
+                    {id === "ascula" ? "ASCULA · heart" : id === "reflex" ? "REFLEX · brainstem" : id === "cortex" ? "CORTEX · memory" : "MARROW · knowledge"}
+                  </button>
+                ))}
+              </div>
+              <div className="hc-caption">one living system · four modules</div>
             </div>
           )}
         </div>
@@ -88,10 +105,6 @@ export default function Home() {
           <span>scroll</span>
           <i />
         </div>
-        <ModuleDock active={module} onSelect={(m) => {
-          setModule(m)
-          window.dispatchEvent(new CustomEvent("vl-zoom-module", { detail: m === "fusion" ? "fusion" : m }))
-        }} />
         {organ && (
           <div className="organ-card glass-strong" role="dialog" aria-label={`${organ.name} knowledge`}>
             <div className="spread">
@@ -300,22 +313,6 @@ const MODULES: ModuleDef[] = [
     cta: "Open marrow →", href: "/blog",
   },
 ]
-
-function ModuleDock({ active, onSelect }: { active: string | null; onSelect: (id: string) => void }) {
-  const items = [{ id: "fusion", chip: "FUSION", sub: "all organs" }, ...MODULES.map((m) => ({ id: m.id, chip: m.chip, sub: m.sub }))]
-  return (
-    <div className="module-dock" role="tablist" aria-label="Anima modules">
-      {items.map((it) => (
-        <button key={it.id} role="tab" aria-selected={active === it.id}
-          className={`dock-chip ${active === it.id ? "on" : ""}`}
-          onClick={() => onSelect(it.id)}>
-          <span className="dock-dot" style={{ background: active === it.id ? "var(--amber)" : "var(--ink-faint)" }} />
-          {it.chip} <span className="dock-sub">{it.sub}</span>
-        </button>
-      ))}
-    </div>
-  )
-}
 
 function ModulePanel({ module, onClose }: { module: string; onClose: () => void }) {
   const m = MODULES.find((x) => x.id === module)
