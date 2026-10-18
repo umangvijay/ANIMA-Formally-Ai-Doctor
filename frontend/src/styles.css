@@ -1881,9 +1881,11 @@ footer.site {
 }
 
 .module-panel {
-  position: fixed; right: 18px; top: calc(var(--nav-h) + 14px); bottom: 18px; z-index: 320;
+  position: fixed; right: 18px; top: calc(var(--nav-h) + 14px); z-index: 320;
   width: min(440px, calc(100vw - 36px));
-  border-radius: 20px; padding: 26px 26px 22px; overflow-y: auto;
+  max-height: calc(100vh - var(--nav-h) - 32px);
+  overflow-y: auto;
+  border-radius: 20px; padding: 26px 26px 22px;
   animation: pageIn 0.3s cubic-bezier(0.22, 0.8, 0.3, 1) both;
 }
 .facts-grid {
@@ -1895,7 +1897,7 @@ footer.site {
 }
 .facts-grid .fact b { display: block; font-size: 0.95rem; margin-top: 2px; font-family: var(--mono); }
 @media (max-width: 760px) {
-  .module-panel { left: 12px; right: 12px; width: auto; top: auto; bottom: 12px; max-height: 70vh; }
+  .module-panel { left: 12px; right: 12px; width: auto; top: auto; bottom: auto; max-height: 70vh; }
 }
 
 
