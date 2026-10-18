@@ -62,8 +62,12 @@ export function SiteNav() {
   const links = [
     ["/", "Home"],
     ["/features", t("nav.modules")],
-    ["/docs", t("nav.docs")],
     ["/pricing", t("nav.pricing")],
+    ["/docs", t("nav.docs")],
+    ["/blog", t("nav.blog")],
+    ["/faq", t("nav.faq")],
+    ["/about", t("nav.about")],
+    ["/contact", t("nav.contact")],
   ] as const
   const mobileLinks = [
     ["/", "Home"],
@@ -119,7 +123,7 @@ export function SiteNav() {
                 )}
               </span>
             )}
-            <button className="chip theme-word" onClick={toggle} aria-label="Toggle dark mode" title="Switch theme" style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px" }}>
+            <button className="chip theme-word" onClick={toggle} aria-label="Toggle light / shadow mode" title="Light / Shadow" style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px" }}>
               <Icon name={theme === "light" ? "moon" : "sun"} size={13} /> {theme === "light" ? "night" : "day"}
             </button>
             <select

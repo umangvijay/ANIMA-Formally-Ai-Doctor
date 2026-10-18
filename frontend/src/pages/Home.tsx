@@ -68,7 +68,7 @@ export default function Home() {
         </div>
         <div className="hero-body top">
           {getUser() ? <BodyConsole name={getUser()?.full_name?.split(" ")[0] || ""} /> : (
-            <div className="hero-card glass-hero compact anima-hero">
+            <div className="hero-card glass-hero compact anima-hero console-frame">
               <div className="hc-eyebrow"><span className="pulse" /> Anima · The Life Inside the Machine</div>
               <h1 className="anima-wordmark">Anima.</h1>
               <p className="lead" style={{ fontSize: "1.02rem" }}>
@@ -321,7 +321,7 @@ function ModulePanel({ module, onClose }: { module: string; onClose: () => void 
   const m = MODULES.find((x) => x.id === module)
   if (!m) return null
   return (
-    <aside className="module-panel glass-strong" role="dialog" aria-label={m.eyebrow}>
+    <aside className="module-panel glass-strong console-frame" role="dialog" aria-label={m.eyebrow}>
       <button className="cmd-clear" style={{ position: "absolute", top: 12, right: 12 }} onClick={onClose} aria-label="Close">✕</button>
       <span className="mono-label" style={{ color: "var(--amber-ink)" }}>{m.eyebrow}</span>
       <h2 className="serif" style={{ fontSize: "clamp(1.6rem, 2.6vw, 2.2rem)", margin: "8px 0 4px" }}>{m.title}</h2>

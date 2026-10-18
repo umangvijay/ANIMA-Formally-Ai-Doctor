@@ -67,6 +67,7 @@ function PublicShell({ children }: { children: React.ReactElement }) {
 export default function App() {
   return (
     <ErrorBoundary>
+    <div className="grain-overlay" aria-hidden />
     <BrowserRouter>
       <ScrollTop />
       <Suspense fallback={<RouteFallback />}>

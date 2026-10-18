@@ -50,7 +50,7 @@ export function BodyConsole({ name }: { name?: string }) {
   )
 
   return (
-    <div className="hero-card glass-hero compact body-console">
+    <div className="hero-card glass-hero compact body-console console-frame">
       <div className="hc-eyebrow"><span className="pulse" /> {name ? `Hello, ${name} · ` : ""}your body console</div>
       <h1>Your body is talking. <em className="accent">We help you listen.</em></h1>
 

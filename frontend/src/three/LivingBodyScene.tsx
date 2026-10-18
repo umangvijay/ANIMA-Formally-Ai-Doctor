@@ -44,8 +44,9 @@ function Heart({ dark }: { dark: boolean }) {
   const emissive = dark ? "#f5a45c" : "#c77e32"
   return (
     <group position={[0, 0.1, 0]}>
-      <mesh ref={main}>
-        <sphereGeometry args={[1.5, 64, 64]} />
+      {/* left ventricle — the big lobe, tilted */}
+      <mesh ref={main} rotation={[0, 0, -0.18]}>
+        <sphereGeometry args={[1.42, 64, 64]} />
         <MeshDistortMaterial
           color={base}
           emissive={emissive}
@@ -58,9 +59,9 @@ function Heart({ dark }: { dark: boolean }) {
           opacity={0.9}
         />
       </mesh>
-      {/* secondary chamber — anatomical asymmetry in the silhouette */}
-      <mesh ref={secondary} position={[0.95, 0.85, 0.2]}>
-        <sphereGeometry args={[0.95, 48, 48]} />
+      {/* right lobe — smaller, upper-right overlap gives the cardiac silhouette */}
+      <mesh ref={secondary} position={[0.72, 0.78, 0.15]} rotation={[0, 0, 0.35]}>
+        <sphereGeometry args={[0.98, 48, 48]} />
         <MeshDistortMaterial
           color={base}
           emissive={emissive}
@@ -72,10 +73,43 @@ function Heart({ dark }: { dark: boolean }) {
           opacity={0.88}
         />
       </mesh>
+      {/* apex — pulls the bottom into a point */}
+      <mesh position={[0.15, -1.45, 0]} rotation={[Math.PI, 0, -0.12]}>
+        <coneGeometry args={[0.85, 1.3, 40]} />
+        <MeshDistortMaterial
+          color={base}
+          emissive={emissive}
+          emissiveIntensity={dark ? 0.45 : 0.32}
+          distort={0.2}
+          speed={1.3}
+          roughness={0.35}
+          transparent
+          opacity={0.9}
+        />
+      </mesh>
       <pointLight color="#f5a45c" intensity={dark ? 34 : 14} distance={22} decay={2} />
-      <mesh position={[-0.55, 1.7, -0.1]} rotation={[0.4, 0, -0.5]}>
-        <cylinderGeometry args={[0.34, 0.44, 1.1, 24, 1, true]} />
-        <meshStandardMaterial color={dark ? "#3a1508" : "#e8c8a8"} emissive={emissive} emissiveIntensity={0.25} side={THREE.DoubleSide} roughness={0.5} />
+      {/* aortic arch */}
+      <mesh position={[-0.35, 1.62, -0.05]} rotation={[0.2, 0, 0.5]}>
+        <torusGeometry args={[0.5, 0.17, 16, 40, Math.PI * 1.15]} />
+        <meshStandardMaterial color={dark ? "#4a1a0a" : "#e8c8a8"} emissive={emissive} emissiveIntensity={0.28} roughness={0.5} />
+      </mesh>
+      {/* pulmonary stubs */}
+      <mesh position={[0.55, 1.5, 0.15]} rotation={[0, 0, -0.9]}>
+        <cylinderGeometry args={[0.14, 0.18, 0.7, 16]} />
+        <meshStandardMaterial color={dark ? "#4a1a0a" : "#e8c8a8"} emissive={emissive} emissiveIntensity={0.24} roughness={0.5} />
+      </mesh>
+      <mesh position={[-0.95, 1.28, 0.25]} rotation={[0, 0, 1.1]}>
+        <cylinderGeometry args={[0.12, 0.16, 0.6, 16]} />
+        <meshStandardMaterial color={dark ? "#4a1a0a" : "#e8c8a8"} emissive={emissive} emissiveIntensity={0.24} roughness={0.5} />
+      </mesh>
+      {/* surface veins — thin dark tubes hugging the myocardium */}
+      <mesh position={[0.35, 0.2, 1.05]} rotation={[0.35, 0.2, 0.5]}>
+        <torusGeometry args={[0.95, 0.028, 8, 48, Math.PI * 0.9]} />
+        <meshStandardMaterial color={dark ? "#5e1c0c" : "#c98a5a"} emissive={emissive} emissiveIntensity={0.18} roughness={0.55} />
+      </mesh>
+      <mesh position={[-0.3, -0.1, 1.1]} rotation={[0.2, -0.3, -0.4]}>
+        <torusGeometry args={[0.8, 0.024, 8, 48, Math.PI * 0.75]} />
+        <meshStandardMaterial color={dark ? "#5e1c0c" : "#c98a5a"} emissive={emissive} emissiveIntensity={0.18} roughness={0.55} />
       </mesh>
     </group>
   )
@@ -259,12 +293,14 @@ function LivingBody() {
   const input = useSceneInput()
   const dark = useDarkScene()
   const zoomRef = useRef(0)
+  const zoomModuleRef = useRef<string | null>(null)
 
   // dock → module zoom (ASCULA dives into the heart)
   useEffect(() => {
     const onZoom = (e: Event) => {
       const mod = String((e as CustomEvent).detail || "")
       zoomRef.current = mod === "ascula" ? 1 : 0
+      zoomModuleRef.current = mod === "fusion" ? null : mod
     }
     window.addEventListener("vl-zoom-module", onZoom)
     return () => window.removeEventListener("vl-zoom-module", onZoom)
@@ -276,13 +312,21 @@ function LivingBody() {
     if (w) {
       w.rotation.y = THREE.MathUtils.damp(w.rotation.y, input.scroll * Math.PI * 0.7 + input.mouse.x * 0.06 + input.drag * 0.6, 3, delta)
     }
-    const targetZ = zoomRef.current ? 3.1 : 7.6 + input.scroll * 1.6
-    const targetY = (zoomRef.current ? -0.35 : 0.2 + input.scroll * 0.5) + input.mouse.y * -0.3 + Math.sin(t * 0.4) * 0.12
-    const targetX = (zoomRef.current ? 0.9 : 0) + input.mouse.x * 0.4
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, targetX, 2.2, delta)
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, targetY, 2.2, delta)
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, targetZ, 2.2, delta)
-    camera.lookAt(zoomRef.current ? 0.4 : 0, 0.2, 0)
+    // the scene IS the navigation: each module dives to its own anchor
+    const anchors: Record<string, [number, number, number, number, number]> = {
+      ascula: [0.9, -0.35, 3.1, 0.4, 0.1],      // into the heart
+      reflex: [-2.6, 1.9, 4.6, -1.2, 1.4],      // into the neuron forest
+      cortex: [3.2, -0.6, 4.2, 1.6, 0.2],       // into the cell field
+      marrow: [1.6, -2.2, 4.8, 0.7, -1.1],      // into the capillary bed
+    }
+    const a = zoomModuleRef.current ? anchors[zoomModuleRef.current] : null
+    const targetZ = a ? a[2] : 7.6 + input.scroll * 1.6
+    const targetY = (a ? a[1] : 0.2 + input.scroll * 0.5) + input.mouse.y * -0.3 + Math.sin(t * 0.4) * 0.12
+    const targetX = (a ? a[0] : 0) + input.mouse.x * 0.4
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, targetX, 2.0, delta)
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, targetY, 2.0, delta)
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, targetZ, 2.0, delta)
+    camera.lookAt(a ? a[3] : 0, a ? a[4] : 0.2, 0)
   })
 
   return (
