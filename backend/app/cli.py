@@ -45,11 +45,25 @@ def main() -> None:
             print(index_state.snapshot())
             print(f"vector count: {count()}")
     elif args.cmd == "serve":
+        import socket
+
         import uvicorn
 
         from app.core.config import get_settings
 
         s = get_settings()
+        # fail loudly if the port is already taken — a silent second instance
+        # (or a foreign process) on the same port causes opaque 404s/flakiness
+        guard = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            guard.bind((s.host if s.host != "0.0.0.0" else "127.0.0.1", s.port))
+        except OSError:
+            raise SystemExit(
+                f"port {s.port} is already in use — another instance (or another app) "
+                f"is listening on it. Stop it first or set PORT to something else."
+            )
+        finally:
+            guard.close()
         uvicorn.run("app.main:app", host=s.host, port=s.port, log_level="info")
     elif args.cmd == "evolve":
         from app.db.database import init_db

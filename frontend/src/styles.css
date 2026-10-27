@@ -1942,3 +1942,43 @@ footer.site {
 
 /* the panel is fixed; its console-frame brackets inherit the positioning context */
 .module-panel.console-frame { position: fixed; }
+
+
+/* ======================= 30 MOBILE WORKSPACE FIXES ======================= */
+/* composer: textarea must never collapse; controls stay on one row */
+.composer .box { flex-wrap: nowrap; }
+.composer .box textarea {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+.composer .box .btn { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 640px) {
+  .composer .box { padding: 10px 12px; gap: 8px; }
+  .composer .box textarea { font-size: 0.95rem; }
+  .composer .box .btn { padding: 10px 14px; }
+  .composer .spread { flex-direction: column; align-items: flex-start; gap: 6px; }
+}
+
+/* suggestion chips: never wrap word-by-word */
+.chip { white-space: nowrap; }
+
+/* nav badge: don't wrap on small screens */
+.nav-cta .badge { white-space: nowrap; }
+@media (max-width: 560px) {
+  .nav-cta .badge { display: none; } /* name+plan already visible once inside */
+  .appmain { padding: 20px 14px !important; }
+}
+
+/* chat column: full width on phones */
+@media (max-width: 640px) {
+  .chatgrid .msg .bubble { padding: 13px 15px; }
+  .chat-header { padding: 10px 14px; }
+}
+
+/* mobile chat: always single column (must come after the wide-workspace rule) */
+@media (max-width: 900px) {
+  .chatgrid { grid-template-columns: 1fr !important; gap: 20px; }
+  .chatgrid aside { order: 2; }
+  .chat-col { order: 1; min-width: 0; }
+}
