@@ -44,16 +44,17 @@ export function useDarkScene(): boolean {
   return dark
 }
 
-const LivingBodyScene = lazy(() => import("./LivingBodyScene"))
+const BlueprintWeaveScene = lazy(() => import("./BlueprintWeaveScene"))
 
-/* Hosts the merged 3D hero scene. Call sites guarantee WebGL capability;
-   the scene is code-split so three.js never loads for incapable visitors.
-   The canvas takes pointer events (drag-to-rotate); all UI floats above. */
+/* Hosts the 3D scene. Call sites guarantee WebGL capability; the scene is
+   code-split so three.js never loads for incapable visitors. The canvas takes
+   pointer events (drag-to-rotate); all UI floats above. Errors are caught so
+   the page never blanks — the boundary above shows the fallback. */
 export function SceneCanvas() {
   return (
     <div className="scene-host" aria-hidden>
       <Suspense fallback={null}>
-        <LivingBodyScene />
+        <BlueprintWeaveScene />
       </Suspense>
     </div>
   )
@@ -66,7 +67,7 @@ export function useSceneInput() {
   const [input] = useState(() => ({
     mouse: { x: 0, y: 0 },
     scroll: 0,
-    drag: 0, // accumulated horizontal drag rotation (radians)
+    drag: 0,
     dragging: false,
   }))
   useEffect(() => {

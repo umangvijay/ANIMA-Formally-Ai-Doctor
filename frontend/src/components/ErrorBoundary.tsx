@@ -5,11 +5,13 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
   state = { error: null as Error | null }
 
   static getDerivedStateFromError(error: Error) {
+    try { localStorage.setItem("vl_crash", (error.stack || String(error)).slice(0, 2000)) } catch {}
     return { error }
   }
 
   componentDidCatch(error: Error) {
     // surfaced by Sentry when configured; keeps a local breadcrumb regardless
+    try { localStorage.setItem("vl_crash", error.stack || String(error)) } catch {}
     console.error("Auscula crashed:", error)
   }
 

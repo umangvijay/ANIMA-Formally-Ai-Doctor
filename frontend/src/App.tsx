@@ -5,30 +5,30 @@ import { BackToTop, ScrollProgress } from "./components/ui"
 import { SiteFooter, SiteNav } from "./components/layout"
 import { useAuth } from "./lib/hooks"
 import { renderMarkdown } from "./lib/md"
-import { AppLayout } from "./pages/app/AppLayout"
+import { AppLayout } from "./views/app/AppLayout"
 
 /* Route-level code splitting: every page is its own chunk; the 3D theme
    scenes live behind a further lazy boundary so they never touch the
    landing-page bundle unless WebGL is actually available. */
-const Chat = lazy(() => import("./pages/app/Chat"))
-const Reports = lazy(() => import("./pages/app/Reports"))
-const Status = lazy(() => import("./pages/app/Status"))
-const Settings = lazy(() => import("./pages/app/Settings"))
-const Admin = lazy(() => import("./pages/app/Admin"))
-const Home = lazy(() => import("./pages/Home"))
-const Features = lazy(() => import("./pages/Features"))
-const Pricing = lazy(() => import("./pages/Pricing"))
-const Blog = lazy(() => import("./pages/Blog"))
-const BlogPost = lazy(() => import("./pages/BlogPost"))
-const About = lazy(() => import("./pages/About"))
-const Docs = lazy(() => import("./pages/Docs"))
-const FAQ = lazy(() => import("./pages/FAQ"))
-const Contact = lazy(() => import("./pages/Contact"))
-const Auth = lazy(() => import("./pages/Auth"))
-const NotFound = lazy(() => import("./pages/NotFound"))
-const VerifyEmail = lazy(() => import("./pages/VerifyEmail"))
-const ResetPassword = lazy(() => import("./pages/ResetPassword"))
-const ShareView = lazy(() => import("./pages/ShareView"))
+const Chat = lazy(() => import("./views/app/Chat"))
+const Reports = lazy(() => import("./views/app/Reports"))
+const Status = lazy(() => import("./views/app/Status"))
+const Settings = lazy(() => import("./views/app/Settings"))
+const Admin = lazy(() => import("./views/app/Admin"))
+const Home = lazy(() => import("./views/Home"))
+const Features = lazy(() => import("./views/Features"))
+const Pricing = lazy(() => import("./views/Pricing"))
+const Blog = lazy(() => import("./views/Blog"))
+const BlogPost = lazy(() => import("./views/BlogPost"))
+const About = lazy(() => import("./views/About"))
+const Docs = lazy(() => import("./views/Docs"))
+const FAQ = lazy(() => import("./views/FAQ"))
+const Contact = lazy(() => import("./views/Contact"))
+const Auth = lazy(() => import("./views/Auth"))
+const NotFound = lazy(() => import("./views/NotFound"))
+const VerifyEmail = lazy(() => import("./views/VerifyEmail"))
+const ResetPassword = lazy(() => import("./views/ResetPassword"))
+const ShareView = lazy(() => import("./views/ShareView"))
 
 function RouteFallback() {
   return (
@@ -53,12 +53,13 @@ function RequireAuth({ children }: { children: React.ReactElement }) {
 
 function PublicShell({ children }: { children: React.ReactElement }) {
   const { pathname } = useLocation()
+  const bare = pathname === "/" // the living-body experience owns the whole screen
   return (
     <>
       <ScrollProgress />
       <SiteNav />
       <main key={pathname} className="page-fade">{children}</main>
-      <SiteFooter />
+      {!bare && <SiteFooter />}
       <BackToTop />
     </>
   )
