@@ -3,7 +3,7 @@ tuning, weekly self-training preparation. All loops honor their interval env
 (0 disables) and run on the single background-loop instance only."""
 from __future__ import annotations
 
-import threading
+from app.services.learning.worker import BackgroundWorker
 import time
 
 from app.core.config import get_settings
@@ -90,7 +90,7 @@ def _run_train() -> None:
     logger.info("scheduled train prep: %s", result.get("status"))
 
 
-class SchedulerThread(threading.Thread):
+class SchedulerThread(BackgroundWorker):
     daemon = True
 
     def run(self) -> None:
@@ -101,7 +101,7 @@ class SchedulerThread(threading.Thread):
         next_train = time.time() + 3600 * 24 * 7
         next_backup = time.time() + 120  # first snapshot shortly after boot
         next_digest = time.time() + 3600 * 24 * 7
-        while True:
+        while not self.stopping.is_set():
             now = time.time()
             try:
                 if eval_s > 0 and now >= next_eval:
@@ -121,4 +121,4 @@ class SchedulerThread(threading.Thread):
                     _run_email_digest()
             except Exception:
                 logger.exception("scheduler cycle failed")
-            time.sleep(60)
+            self.stopping.wait(max(1, 60))

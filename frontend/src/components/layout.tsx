@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Link, NavLink, useNavigate } from "react-router-dom"
+import { Link, NavLink, useLocation } from "react-router-dom"
 import { useAuth } from "../lib/hooks"
 
 async function apiGet(path: string) {
@@ -21,11 +21,12 @@ export function SiteNav() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const home = pathname === "/"
 
   useEffect(() => {
     setMenuOpen(false)
-  }, [navigate])
+  }, [pathname])
 
   useEffect(() => {
     if (!user) return
@@ -82,14 +83,14 @@ export function SiteNav() {
 
   return (
     <>
-      <header className={`nav ${hidden && !menuOpen ? "hidden-nav" : ""} ${scrolled ? "scrolled" : ""}`}>
+      <header className={`nav ${home ? "room-nav" : ""} ${hidden && !menuOpen ? "hidden-nav" : ""} ${scrolled ? "scrolled" : ""}`}>
         <div className="wrap nav-inner">
           <Link to="/" className="row" style={{ gap: 10, color: "inherit" }}>
             <Logo size={30} />
-            <span className="brand-mono">ANIMA<b>.</b></span>
+            <span className="brand-mono">AUSCULA<b>.</b></span>
           </Link>
           <nav className="nav-links" aria-label="Primary">
-            {links.map(([to, label]) => (
+            {(home ? [["/features", "Chorus"], ["/pricing", "Scores"], ["/app/reports", "Archive"], ["/blog", "Reel"]] : links).map(([to, label]) => (
               <NavLink key={to} to={to} className={({ isActive }) => (isActive ? "active" : "")}>
                 {label}
               </NavLink>
@@ -123,8 +124,8 @@ export function SiteNav() {
                 )}
               </span>
             )}
-            <button className="chip theme-word" onClick={toggle} aria-label="Toggle light / shadow mode" title="Light / Shadow" style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px" }}>
-              <Icon name={theme === "light" ? "moon" : "sun"} size={13} /> {theme === "light" ? "night" : "day"}
+            <button className="chip theme-word" onClick={toggle} aria-label="Toggle day / night room" title="Theme automatically saved" style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px" }}>
+              <Icon name={theme === "light" ? "moon" : "sun"} size={13} /> {theme === "light" ? "Night room" : "Day room"}
             </button>
             <select
               className="chip lang-select"
@@ -227,7 +228,7 @@ export function SiteFooter() {
         </div>
         <div className="foot-status" role="status">
           <span className={`pulse ${checked && !online ? "down" : ""}`} />
-          <span>vitalens grid · {checked ? (online ? "all systems nominal" : "api unreachable — degraded") : "probing"}</span>
+          <span>auscula signal · {checked ? (online ? "all systems nominal" : "api unreachable — degraded") : "probing"}</span>
           <span>· engine tiers: auto-fall</span>
           <span>· guardrails: on</span>
         </div>

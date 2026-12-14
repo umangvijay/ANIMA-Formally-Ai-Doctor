@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 
 /* Capability hooks — the 2D sky map stays as the graceful fallback whenever
    WebGL is missing or the visitor prefers reduced motion. */
@@ -42,22 +42,6 @@ export function useDarkScene(): boolean {
     return () => obs.disconnect()
   }, [])
   return dark
-}
-
-const BlueprintWeaveScene = lazy(() => import("./BlueprintWeaveScene"))
-
-/* Hosts the 3D scene. Call sites guarantee WebGL capability; the scene is
-   code-split so three.js never loads for incapable visitors. The canvas takes
-   pointer events (drag-to-rotate); all UI floats above. Errors are caught so
-   the page never blanks — the boundary above shows the fallback. */
-export function SceneCanvas() {
-  return (
-    <div className="scene-host" aria-hidden>
-      <Suspense fallback={null}>
-        <BlueprintWeaveScene />
-      </Suspense>
-    </div>
-  )
 }
 
 /* Shared scene input: eased mouse parallax + scroll progress (0..1 over the

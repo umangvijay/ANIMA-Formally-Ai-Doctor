@@ -41,19 +41,26 @@ async def lifespan(app: FastAPI):
         logger.info("seeded %d content blocks", n)
 
     # background loops — run on ONE instance only (RUN_BACKGROUND_LOOPS=false on others)
+    app.state.background_workers = {}
     if s.run_background_loops:
         from app.services.learning.self_heal import MonitorThread
 
-        MonitorThread().start()
+        monitor = MonitorThread()
+        app.state.background_workers["monitor"] = monitor
+        monitor.start()
         bootstrap_event()
 
         from app.services.learning.self_evolve import EvolverThread
 
-        EvolverThread().start()
+        evolver = EvolverThread()
+        app.state.background_workers["evolver"] = evolver
+        evolver.start()
 
         from app.services.learning.scheduler import SchedulerThread
 
-        SchedulerThread().start()
+        scheduler = SchedulerThread()
+        app.state.background_workers["scheduler"] = scheduler
+        scheduler.start()
     else:
         logger.info("background loops disabled on this instance (RUN_BACKGROUND_LOOPS=false)")
 
@@ -65,7 +72,15 @@ async def lifespan(app: FastAPI):
     if count() == 0 and index_state.snapshot()["status"] != "building":
         logger.info("empty index — starting background build")
         indexer.build(background=True)
-    yield
+    try:
+        yield
+    finally:
+        import asyncio
+
+        workers = app.state.background_workers.values()
+        for worker in workers:
+            worker.stop()
+        await asyncio.gather(*(asyncio.to_thread(worker.join, 2) for worker in workers))
 
 
 def create_app() -> FastAPI:

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { VitalTrace } from "../../components/ui"
 import { api } from "../../lib/api"
 import { timeAgo } from "../../lib/hooks"
@@ -23,30 +23,40 @@ type KnowledgeStatus = {
 }
 type Health = {
   checks: Record<string, unknown>
-  healthy: boolean
+  healthy: boolean | null
+  last_checked?: number | null
   repaired_now: string[]
   events: { component: string; level: string; event: string; detail: string; auto_repaired: boolean; created_at: string }[]
 }
 type Emerging = { topics: { id: string; title: string; url: string; source: string; novelty: number; first_seen: string }[] }
 
+type Agents = { scope: string; workers: { id: string; label: string; state: string }[]; request_agents: { id: string; state: string; detail: string }[] }
 export function Status() {
   const [sys, setSys] = useState<SystemStatus | null>(null)
   const [know, setKnow] = useState<KnowledgeStatus | null>(null)
   const [health, setHealth] = useState<Health | null>(null)
   const [emerging, setEmerging] = useState<Emerging | null>(null)
   const [evals, setEvals] = useState<{ runs: { avg_score: number; created_at: string; tier: string; cases: number }[]; delta_vs_previous: number | null } | null>(null)
+  const [agents, setAgents] = useState<Agents | null>(null)
+  const [loaded, setLoaded] = useState(false)
+  const [error, setError] = useState("")
+  const loading = useRef(false)
   const [busy, setBusy] = useState("")
 
   async function loadAll() {
+    if (loading.current) return
+    loading.current = true
     api<{ runs: any[]; delta_vs_previous: number | null }>("/api/admin/eval/history")
       .then(setEvals).catch(() => {})
-    const [s, k, h, e] = await Promise.all([
+    const [s, k, h, a, e] = await Promise.all([
       api<SystemStatus>("/api/system/status").catch(() => null),
       api<KnowledgeStatus>("/api/knowledge/status").catch(() => null),
       api<Health>("/api/system/health").catch(() => null),
+      api<Agents>("/api/system/agents").catch(() => null),
       api<Emerging>("/api/knowledge/emerging").catch(() => null),
     ])
-    setSys(s); setKnow(k); setHealth(h); setEmerging(e)
+    setSys(s); setKnow(k); setHealth(h); setEmerging(e); setAgents(a); setLoaded(true); loading.current = false
+    setError(!s && !k ? "The backend is unavailable. Agent activity cannot be verified." : "")
   }
 
   useEffect(() => {
@@ -60,12 +70,14 @@ export function Status() {
     try {
       await fn()
       await loadAll()
+    } catch {
+      setError("The action could not be completed. Please retry when the backend is available.")
     } finally {
       setBusy("")
     }
   }
 
-  if (!sys && !know) return <div className="center" style={{ padding: 60 }}><VitalTrace width={64} height={26} /></div>
+  if (!loaded) return <div className="center" style={{ padding: 60 }}><VitalTrace width={64} height={26} /></div>
 
   return (
     <div>
@@ -87,6 +99,13 @@ export function Status() {
         </div>
       </div>
 
+      {error && <div className="status-notice" role="alert">{error}</div>}
+      <section className="card agent-overview" aria-label="Backend agents">
+        <div className="spread"><div><span className="mono-label">WORKER TELEMETRY</span><h3>Background agents</h3></div><span className="badge ghost">{agents?.scope || "Status unavailable"}</span></div>
+        <div className="grid cols-3">{agents?.workers.map(worker => <div className="worker-card" key={worker.id}><span className={`badge ${worker.state === "running" ? "pine" : "ghost"}`}>{worker.state}</span><h4>{worker.label}</h4><p className="small">{worker.state === "running" ? "Thread alive; task success is reported separately." : worker.state === "disabled" ? "Not scheduled on this API process." : "Configured but the thread is not alive."}</p></div>)}</div>
+        {!agents && <p className="muted">No live worker status received. This does not confirm a worker failure.</p>}
+        <div className="row mt-2">{agents?.request_agents.map(agent => <span key={agent.id} className="badge ghost" title={agent.detail}>{agent.id} · {agent.state.replaceAll("_", " ")}</span>)}</div>
+      </section>
       {/* tier ladder */}
       <div className="card">
         <div className="spread">
@@ -157,8 +176,8 @@ export function Status() {
         <div className="card">
           <h3 className="serif" style={{ marginTop: 0 }}>Self-healing monitor</h3>
           <div className="spread mb-2">
-            <span className={`badge ${health?.healthy ? "sage" : "clay"}`}>
-              {health?.healthy ? "all checks passing" : "attention needed"}
+            <span className={`badge ${health?.healthy == null ? "ghost" : health.healthy ? "sage" : "clay"}`}>
+              {health?.healthy == null ? "awaiting monitor check" : health.healthy ? "last check passed" : "attention needed"}
             </span>
             {health?.repaired_now?.length ? <span className="badge amber">{health.repaired_now.length} repairs this cycle</span> : null}
           </div>

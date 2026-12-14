@@ -135,11 +135,11 @@ export function AppLayout() {
             <button
               className="chip theme-word"
               onClick={toggle}
-              aria-label="Toggle dark mode"
-              title="Switch theme"
+              aria-label="Toggle day / night room"
+              title="Theme automatically saved"
               style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px" }}
             >
-              <Icon name={theme === "light" ? "moon" : "sun"} size={13} /> {theme === "light" ? "night" : "day"}
+              <Icon name={theme === "light" ? "moon" : "sun"} size={13} /> {theme === "light" ? "Night room" : "Day room"}
             </button>
             <button className="btn outline small" onClick={logout}>Sign out</button>
           </div>

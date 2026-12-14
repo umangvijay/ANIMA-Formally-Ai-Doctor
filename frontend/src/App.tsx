@@ -2,6 +2,7 @@ import { lazy, Suspense, useState, useEffect } from "react"
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom"
 import { ErrorBoundary } from "./components/ErrorBoundary"
 import { BackToTop, ScrollProgress } from "./components/ui"
+import { PageChrome } from "./components/PageChrome"
 import { SiteFooter, SiteNav } from "./components/layout"
 import { useAuth } from "./lib/hooks"
 import { renderMarkdown } from "./lib/md"
@@ -56,11 +57,11 @@ function PublicShell({ children }: { children: React.ReactElement }) {
   const bare = pathname === "/" // the living-body experience owns the whole screen
   return (
     <>
-      <ScrollProgress />
+      {!bare && <ScrollProgress />}
       <SiteNav />
-      <main key={pathname} className="page-fade">{children}</main>
+      <main id="main-content" key={pathname} className={bare ? "world-page" : "page-fade editorial-page"}>{!bare && <PageChrome />}{children}</main>
       {!bare && <SiteFooter />}
-      <BackToTop />
+      {!bare && <BackToTop />}
     </>
   )
 }

@@ -14,7 +14,7 @@ triggerable via CLI or API.
 from __future__ import annotations
 
 import json
-import threading
+from app.services.learning.worker import BackgroundWorker
 import time
 
 import numpy as np
@@ -248,16 +248,17 @@ def _log_event(component: str, level: str, event: str, auto_repaired: bool = Fal
                            auto_repaired=auto_repaired, resolved=True))
 
 
-class EvolverThread(threading.Thread):
+class EvolverThread(BackgroundWorker):
     daemon = True
 
     def run(self) -> None:
         interval = get_settings().evolve_interval_minutes * 60
-        time.sleep(20)  # let the index settle after boot
-        while True:
+        if self.stopping.wait(20):
+            return  # let the index settle after boot
+        while not self.stopping.is_set():
             try:
                 run_evolution()
             except Exception:
                 logger.exception("evolver cycle failed")
                 _log_event("evolver", "error", "evolution cycle failed")
-            time.sleep(interval)
+            self.stopping.wait(max(1, interval))

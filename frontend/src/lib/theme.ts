@@ -1,26 +1,41 @@
-/* Dark/light theme: applies data-theme to <html>, persists, respects OS. */
+/* Dark/light theme: applies data-theme to <html>, persists and synchronizes every mounted control. */
 import { useCallback, useEffect, useState } from "react"
 
 export type Theme = "light" | "dark"
 
 function initial(): Theme {
-  const saved = localStorage.getItem("vl_theme")
-  if (saved === "light" || saved === "dark") return saved
-  if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) return "dark"
-  // seasonal ambience: default to the garden's night mode after dark
-  const hour = new Date().getHours()
-  return hour >= 19 || hour < 7 ? "dark" : "light"
+  try {
+    const saved = localStorage.getItem("vl_theme")
+    if (saved === "light" || saved === "dark") return saved
+  } catch { /* Storage may be disabled. */ }
+  return "dark"
 }
-
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(initial)
-
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme)
-    localStorage.setItem("vl_theme", theme)
-  }, [theme])
-
-  const toggle = useCallback(() => setTheme((t) => (t === "light" ? "dark" : "light")), [])
+    const sync = () => {
+      const next = document.documentElement.dataset.theme === "light" ? "light" : "dark"
+      setTheme(next)
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#05070a" : "#edf5f8")
+    }
+    const storage = (e: StorageEvent) => {
+      if (e.key === "vl_theme") {
+        document.documentElement.dataset.theme = e.newValue === "light" ? "light" : "dark"
+        window.dispatchEvent(new Event("auscula-theme"))
+      }
+    }
+    document.documentElement.dataset.theme = initial()
+    sync()
+    window.addEventListener("auscula-theme", sync)
+    window.addEventListener("storage", storage)
+    return () => { window.removeEventListener("auscula-theme", sync); window.removeEventListener("storage", storage) }
+  }, [])
+  const toggle = useCallback(() => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+    document.documentElement.dataset.theme = next
+    try { localStorage.setItem("vl_theme", next) } catch { /* Remains usable in memory. */ }
+    window.dispatchEvent(new Event("auscula-theme"))
+  }, [])
   return { theme, toggle }
 }
 

@@ -41,9 +41,9 @@ export default function Features() {
       <section className="hero" style={{ paddingBottom: 30 }}>
         <div className="wrap">
           <Reveal><span className="eyebrow">Features</span></Reveal>
-          <Reveal delay={80}><h1>Everything is generated.<br /><em className="accent">Nothing is hardcoded.</em></h1></Reveal>
+          <Reveal delay={80}><h1>A clearer picture.<br /><em className="accent">One connected workspace.</em></h1></Reveal>
           <p className="lead mt-2" style={{ maxWidth: "58ch" }}>
-            Eight systems working together — from the deterministic extractor to the self-evolving
+            Explore the systems working together — from the deterministic extractor to the self-evolving
             knowledge loop. Click any feature to see how it actually works.
           </p>
         </div>

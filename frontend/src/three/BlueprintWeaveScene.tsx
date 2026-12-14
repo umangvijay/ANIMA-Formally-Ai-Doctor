@@ -1,341 +1,152 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Canvas, useFrame } from "@react-three/fiber"
-import { Html, Sparkles } from "@react-three/drei"
-import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing"
+import { Html } from "@react-three/drei"
 import * as THREE from "three"
-import { useDarkScene, useSceneInput } from "./SceneCanvas"
+import { useDarkScene } from "./SceneCanvas"
+import type { SceneFocus, SceneTelemetry } from "../views/Home"
 
-/* BLUEPRINT WEAVE — the planet knits the blueprints.
-   A luminous planet is wrapped, thread by thread, in woven arcs while a
-   shuttle pulls glowing threads outward to a floating blueprint sheet —
-   where the schematic of the human machine is drawn, then morphs:
-   heart → lungs → brain. The blueprint itself changes shape. */
-
-const BPM = 72
-
-type Marker = { label: string; pos: [number, number, number]; color: string }
-const MARKERS: Marker[] = [
-  { label: "HEART", pos: [1.15, 1.35, 0.4], color: "#f5a45c" },
-  { label: "LUNGS", pos: [3.2, 1.9, -0.5], color: "#e86a4a" },
-  { label: "BRAIN", pos: [4.4, 2.6, 0.5], color: "#f8bd85" },
-]
-
-/* ---------------- the planet + its woven arcs ---------------- */
-function Planet({ dark, weaveT }: { dark: boolean; weaveT: number }) {
-  const group = useRef<THREE.Group>(null)
-  const shuttle = useRef<THREE.Mesh>(null)
-  const shuttleArc = useRef(0)
-
-  // 9 weaving arcs: great circles at varied tilts
-  const arcs = useMemo(
-    () =>
-      Array.from({ length: 9 }, (_, i) => {
-        const tilt = (i / 9) * Math.PI
-        const yaw = i * 0.7
-        return { tilt, yaw, radius: 1.42 + (i % 3) * 0.015 }
-      }),
-    [],
-  )
-
-  useFrame(({ clock }) => {
-    const g = group.current
-    if (!g) return
-    const t = clock.elapsedTime
-    g.rotation.y = t * 0.08
-    // the shuttle circles the planet, "laying" each thread
-    shuttleArc.current = Math.floor((t * 0.5) % arcs.length)
-    const arcT = (t * 0.5) % 1
-    const arc = arcs[shuttleArc.current]
-    if (shuttle.current) {
-      const a = arcT * Math.PI * 2
-      const v = new THREE.Vector3(Math.cos(a) * arc.radius, 0, Math.sin(a) * arc.radius)
-      v.applyEuler(new THREE.Euler(arc.tilt, arc.yaw, 0))
-      shuttle.current.position.copy(v)
-    }
-    // arc visibility follows the weave progress: threads appear then hold
-    g.children.forEach((child, i) => {
-      const arcIdx = i - 1 // children: [0 = shuttle, 1.. = arcs]
-      if (arcIdx < 0) return
-      const show = weaveT * arcs.length > arcIdx
-      child.visible = show
-    })
-  })
-
-  const threadColor = dark ? "#f5a45c" : "#b06f26"
-  return (
-    <group ref={group}>
-      {/* the planet */}
-      <mesh>
-        <sphereGeometry args={[1.28, 48, 48]} />
-        <meshStandardMaterial
-          color={dark ? "#1c0e07" : "#e8dcc8"}
-          emissive={dark ? "#f5a45c" : "#b06f26"}
-          emissiveIntensity={dark ? 0.32 : 0.22}
-          roughness={0.5}
-          transparent
-          opacity={0.95}
-        />
-      </mesh>
-      {/* the shuttle: a bright thread-laying dot */}
-      <mesh ref={shuttle}>
-        <sphereGeometry args={[0.05, 12, 12]} />
-        <meshBasicMaterial color="#f5a45c" />
-      </mesh>
-      {/* woven arcs */}
-      {arcs.map((a, i) => (
-        <mesh key={i} rotation={[a.tilt, a.yaw, 0]}>
-          <torusGeometry args={[a.radius, 0.006, 6, 128]} />
-          <meshBasicMaterial color={threadColor} transparent opacity={dark ? 0.5 : 0.4} blending={THREE.AdditiveBlending} depthWrite={false} />
-        </mesh>
-      ))}
-    </group>
-  )
+type Props = { mobile: boolean; zoom: number; orbit: number; focus: SceneFocus; onFocus: (v: SceneFocus) => void; tempo: number; paused: boolean; onTelemetry: (value: SceneTelemetry) => void }
+const COUNT = 200
+const origin = new THREE.Vector3(2.9, 0.35, 0)
+function shape(t: number, kind: number) {
+  if (kind === 0) return new THREE.Vector3(Math.pow(Math.sin(t), 3) * 1.05, (13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t)) * 0.07, 0)
+  if (kind === 1) return new THREE.Vector3(Math.sin(t) * (0.65 + 0.3 * Math.abs(Math.sin(t))), Math.cos(t) * 1.05 - 0.18 * Math.cos(t*2), 0)
+  return new THREE.Vector3(Math.cos(t) * (0.95 + 0.07 * Math.sin(t*12)), Math.sin(t) * (0.8 + 0.08*Math.cos(t*9)), 0)
 }
-
-/* ---------------- blueprint shape samplers (N ordered points each) ---------------- */
-const N_PTS = 160
-
-function heartShape(scale: number): [number, number][] {
-  const pts: [number, number][] = []
-  for (let i = 0; i <= N_PTS; i++) {
-    const t = (i / N_PTS) * Math.PI * 2
-    const x = 16 * Math.pow(Math.sin(t), 3)
-    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)
-    pts.push([x * scale, y * scale])
-  }
-  return pts
-}
-
-function lungsShape(scale: number): [number, number][] {
-  const pts: [number, number][] = []
-  const half = (mirror: number, start: number, end: number) => {
-    for (let i = start; i < end; i++) {
-      const t = (i / N_PTS) * Math.PI
-      // a lobe: rounded dome with a flat inner edge
-      const x = mirror * (Math.sin(t) * 0.9 + 0.18)
-      const y = Math.cos(t) * 1.1 - 0.1
-      pts.push([x * scale, y * scale])
-    }
-  }
-  half(1, 0, N_PTS / 2)
-  half(-1, N_PTS / 2, N_PTS)
-  pts.push(pts[pts.length - 1]) // pad to N_PTS + 1 so the vertex builder never reads past the end
-  return pts
-}
-
-function brainShape(scale: number): [number, number][] {
-  const pts: [number, number][] = []
-  for (let i = 0; i <= N_PTS; i++) {
-    const t = (i / N_PTS) * Math.PI * 2
-    // skull dome + squiggly cortex folds along the bottom
-    const r = 1 + 0.08 * Math.sin(t * 7)
-    const x = Math.cos(t) * r
-    const y = Math.max(Math.sin(t) * r, -0.25 + 0.12 * Math.sin(t * 11))
-    pts.push([x * scale, y * scale])
-  }
-  return pts
-}
-
-const SHAPES = [
-  { key: "CARDIAC · v1", pts: heartShape(0.42) },
-  { key: "PULMONARY · v2", pts: lungsShape(0.5) },
-  { key: "NEURAL · v3", pts: brainShape(0.55) },
-]
-
-/* the morphing schematic: drawn on, then morphed to the next blueprint */
-function BlueprintSchematic({ dark, origin }: { dark: boolean; origin: [number, number, number] }) {
-  const linesRef = useRef<THREE.LineSegments>(null)
-  const labelRef = useRef<HTMLSpanElement>(null)
-  const state = useRef({ shape: 0, draw: 0, hold: 0, morph: 0 })
-
-  // precompute segment vertex arrays for every shape (N_PTS segments → 2 verts each)
-  const shapeVerts = useMemo(() => {
-    return SHAPES.map((sh) => {
-      const arr = new Float32Array(N_PTS * 2 * 3)
-      for (let i = 0; i < N_PTS; i++) {
-        const [x1, y1] = sh.pts[i]
-        const [x2, y2] = sh.pts[i + 1]
-        arr[i * 6] = x1
-        arr[i * 6 + 1] = y1
-        arr[i * 6 + 2] = 0
-        arr[i * 6 + 3] = x2
-        arr[i * 6 + 4] = y2
-        arr[i * 6 + 5] = 0
-      }
-      return arr
-    })
-  }, [])
-
-  const draw = useMemo(() => new Float32Array(N_PTS * 2 * 3), [])
-
-  useEffect(() => {
-    const geo = linesRef.current?.geometry
-    if (geo) geo.setAttribute("position", new THREE.BufferAttribute(draw, 3))
-  }, [draw])
-
-  useFrame((_, delta) => {
-    const geo = linesRef.current?.geometry
-    if (!geo) return
-    const st = state.current
-    const next = (st.shape + 1) % SHAPES.length
-    const dt = Math.min(delta, 0.05)
-
-    if (st.draw < 1) {
-      st.draw = Math.min(1, st.draw + dt * 0.55) // draw-on phase
-    } else if (st.hold < 1.6) {
-      st.hold += dt // hold phase
-    } else {
-      st.morph = (st.morph ?? 0) + dt * 0.5 // morph phase
-      if (st.morph >= 1) {
-        st.shape = next
-        st.morph = 0
-        st.draw = 0
-        st.hold = 0
-      }
-    }
-
-    const A = shapeVerts[st.shape]
-    const B = shapeVerts[next]
-    const k = st.morph ?? 0
-    const e = k < 1 ? k * k * (3 - 2 * k) : 1 // smoothstep
-
-    for (let i = 0; i < A.length; i++) {
-      draw[i] = A[i] + (B[i] - A[i]) * e
-    }
-    ;(geo.attributes.position as THREE.BufferAttribute).needsUpdate = true
-    geo.setDrawRange(0, Math.floor(N_PTS * Math.min(1, st.draw)) * 2)
-
-    if (labelRef.current) {
-      const label = k > 0.5 ? SHAPES[next].key : SHAPES[st.shape].key
-      if (labelRef.current.textContent !== label) labelRef.current.textContent = label
-    }
-  })
-
-  const col = dark ? "#f5a45c" : "#8f5316"
-  return (
-    <group position={origin} rotation={[0, -0.35, 0]}>
-      {/* blueprint paper: dark sheet + fine grid */}
-      <mesh>
-        <planeGeometry args={[3.1, 3.4]} />
-        <meshStandardMaterial color={dark ? "#0d0806" : "#f7f0e6"} roughness={0.9} transparent opacity={dark ? 0.82 : 0.94} />
-      </mesh>
-      <gridHelper args={[3.1, 16, dark ? "#3a2010" : "#d8c8a8", dark ? "#241209" : "#e6dac2"]} position={[0, 0, 0.01]} />
-      {/* the schematic, drawn then morphed */}
-      <lineSegments ref={linesRef} position={[0, 0, 0.06]}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[draw, 3]} />
-        </bufferGeometry>
-        <lineBasicMaterial color={col} transparent opacity={0.95} blending={THREE.AdditiveBlending} depthWrite={false} />
-      </lineSegments>
-      <Html position={[0, -1.45, 0.06]} center distanceFactor={9} style={{ pointerEvents: "none" }}>
-        <span ref={labelRef} className="scene-tag warn">{SHAPES[0].key}</span>
-      </Html>
-      <Html position={[0, 1.55, 0.06]} center distanceFactor={9} style={{ pointerEvents: "none" }}>
-        <span className="scene-tag" style={{ color: dark ? undefined : "#3a3c40" }}>BLUEPRINT · ANIMA</span>
-      </Html>
-    </group>
-  )
-}
-
-/* ---------------- threads from the planet to the blueprint ---------------- */
-function Threads({ dark, origin }: { dark: boolean; origin: [number, number, number] }) {
-  const group = useRef<THREE.Group>(null)
-  const mats = useRef<THREE.LineDashedMaterial[]>([])
-  const lines = useMemo(() => {
-    const corners: [number, number][] = [[-1.4, 1.5], [1.4, 1.5], [-1.4, -1.4], [1.4, -1.4]]
-    return corners.map(([cx, cy], i) => {
-      const a = (i / 4) * Math.PI * 2 + 0.6
-      const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(Math.cos(a) * 1.45, Math.sin(a * 2) * 0.5, Math.sin(a) * 1.45),
-        new THREE.Vector3((Math.cos(a) * 1.45 + origin[0] + cx) / 2 + Math.cos(a) * 0.6,
-          (Math.sin(a * 2) * 0.5 + origin[1] + cy) / 2 + 0.5 + i * 0.2,
-          (Math.sin(a) * 1.45 + origin[2]) / 2),
-        new THREE.Vector3(origin[0] + cx * 0.92, origin[1] + cy * 0.92, origin[2] + 0.05),
-      ])
-      const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(60))
-      const mat = new THREE.LineDashedMaterial({
-        color: dark ? "#f5a45c" : "#8f5316",
-        transparent: true,
-        opacity: dark ? 0.6 : 0.45,
-        dashSize: 0.16,
-        gapSize: 0.1,
-      })
-      const line = new THREE.Line(geo, mat)
-      line.computeLineDistances()
-      mats.current[i] = mat
-      return line
-    })
-  }, [dark, origin])
-  useFrame(({ clock }) => {
-    mats.current.forEach((m, i) => {
-      if (m) m.scale = 1 + ((clock.elapsedTime * (0.6 + i * 0.1)) % 1) * 2
-    })
-  })
-  return <group ref={group}>{lines.map((line, i) => <primitive key={i} object={line} />)}</group>
-}
-
-function BlueprintWeave() {
-  const input = useSceneInput()
+function Room({ mobile, zoom, orbit, focus, onFocus, tempo, paused, onTelemetry }: Props) {
   const dark = useDarkScene()
-  const [panel, setPanel] = useState<string | null>(null)
-  const zoomRef = useRef(0)
-
+  const time = useRef(4)
+  const lastTelemetry = useRef(-1)
+  const look = useRef(new THREE.Vector3(-1.5, 0, 0))
+  const lookTarget = useRef(new THREE.Vector3())
+  const needle = useRef<THREE.Group>(null)
+  const wave = useRef<THREE.BufferGeometry>(null)
+  const [hovered, setHovered] = useState(false)
   useEffect(() => {
-    const onZoom = (e: Event) => {
-      const mod = String((e as CustomEvent).detail || "")
-      zoomRef.current = mod === "ascula" ? 1 : 0
-    }
-    window.addEventListener("vl-zoom-module", onZoom)
-    return () => window.removeEventListener("vl-zoom-module", onZoom)
+    const canvas = document.querySelector<HTMLCanvasElement>(".auscula-scene canvas")
+    if (canvas) canvas.style.cursor = hovered ? "pointer" : "grab"
+    return () => { if (canvas) canvas.style.cursor = "" }
+  }, [hovered])
+  const globe = useRef<THREE.Group>(null)
+  const sheet = useRef<THREE.Mesh>(null)
+  const outline = useRef<THREE.BufferGeometry>(null)
+  const stitches = useRef<THREE.Group>(null)
+  const label = useRef<HTMLSpanElement>(null)
+  const arcs = useRef<THREE.Group>(null)
+  const particles = useRef<THREE.Points>(null)
+  const color = dark ? "#7dd8f0" : "#14627c"
+  const waveVertices = useMemo(() => new Float32Array(240 * 2 * 3), [])
+  const shapes = useMemo(() => [0,1,2].map(kind => Array.from({ length: COUNT + 1 }, (_, i) => shape(i / COUNT * Math.PI * 2, kind))), [])
+  const vertices = useMemo(() => new Float32Array((COUNT + 1) * 3), [])
+  const strands = useMemo(() => Array.from({ length: 12 }, (_, i) => {
+    const y = -1.25 + i * 0.225
+    return new THREE.CatmullRomCurve3([
+      new THREE.Vector3(Math.cos(i * 0.65) * 1.35, Math.sin(i * 0.65) * 1.35, 0.3),
+      new THREE.Vector3(1.5, y + Math.sin(i) * 0.55, 0.7 + Math.sin(i) * 0.3),
+      new THREE.Vector3(2.1, y, 0.45),
+      new THREE.Vector3(origin.x - 0.3 + (i % 3) * 0.4, origin.y + y, 0.12),
+    ])
+  }), [])
+  const dust = useMemo(() => {
+    const data = new Float32Array(210 * 3)
+    for (let i=0;i<210;i++) { data[i*3] = Math.sin(i*127.1)*9; data[i*3+1] = Math.cos(i*311.7)*5; data[i*3+2] = -1 - (i%13)*0.6 }
+    return data
   }, [])
-
-  const origin: [number, number, number] = [3.1, 0.3, -0.4]
-
-  useFrame(({ camera, clock }, delta) => {
-    const t = clock.elapsedTime
-    // the weave progress loops: threads appear one by one, hold, re-weave
-    void t
-    const targetZ = zoomRef.current ? 3.4 : 8.4 + input.scroll * 1.4
-    const targetX = (zoomRef.current ? 1.2 : 0) + input.mouse.x * 0.35
-    const targetY = 0.3 + input.mouse.y * -0.3 + Math.sin(t * 0.35) * 0.14
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, targetX, 2, delta)
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, targetY, 2, delta)
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, targetZ, 2, delta)
-    camera.lookAt(zoomRef.current ? 2.2 : 1.2, 0.3, 0)
+  const targetRef = useRef(new THREE.Vector3())
+  useFrame(({ camera, pointer, size }, delta) => {
+    if (!paused) time.current += Math.min(delta, 0.05) * tempo / 72
+    const t = time.current
+    const target = targetRef.current
+    // Fit the complete world to the actual aspect ratio before applying bounded zoom.
+    const aspect = size.width / Math.max(1, size.height)
+    const fit = Math.max(8.8, (mobile ? 7.6 : 12.4) / (2 * Math.tan(23 * Math.PI / 180) * aspect))
+    const cameraFocus = mobile ? "chorus" : focus
+    const distance = (cameraFocus === "chorus" ? fit : Math.max(5.9, 4.2 / (2 * Math.tan(23 * Math.PI / 180) * aspect))) / zoom
+    const centerX = cameraFocus === "planet" ? 0 : cameraFocus === "blueprint" ? 2.9 : mobile ? 1.2 : -1.5
+    target.set(centerX + Math.sin(orbit) * distance, mobile ? 1.4 : 0.3, Math.cos(orbit) * distance)
+    if (!paused && !mobile) { target.x += pointer.x * 0.22; target.y += pointer.y * 0.15 }
+    camera.position.lerp(target, paused ? 1 : 1 - Math.exp(-delta * 2.5))
+    lookTarget.current.set(cameraFocus === "planet" ? (mobile ? 0 : -0.8) : cameraFocus === "blueprint" ? (mobile ? 2.9 : 2.1) : mobile ? 1.2 : -1.5, mobile ? 1.4 : 0, 0)
+    look.current.lerp(lookTarget.current, paused ? 1 : 1 - Math.exp(-delta * 2.5))
+    camera.lookAt(look.current)
+    if (needle.current) needle.current.rotation.z = Math.sin(t * 0.35) * 1.1
+    if (globe.current) globe.current.rotation.y = t * 0.07
+    if (arcs.current) arcs.current.children.forEach((child, i) => {
+      const mesh = child as THREE.Mesh
+      mesh.geometry.setDrawRange(0, Math.floor(Math.min(1, Math.max(0, ((t * 0.25) % 12) - i)) * mesh.geometry.index!.count))
+    })
+    const cycle = t / 6
+    const kind = Math.floor(cycle) % 3
+    const k = THREE.MathUtils.smoothstep(cycle % 1, 0.5, 0.95)
+    for (let i=0;i<=COUNT;i++) {
+      const angle = i / COUNT * Math.PI * 2
+      const a = shapes[kind][i], b = shapes[(kind+1)%3][i]
+      outline.current?.attributes.position.setXYZ(i, a.x + (b.x-a.x)*k, a.y + (b.y-a.y)*k, Math.sin(angle*4 + t) * 0.045)
+    }
+    if (outline.current) { outline.current.attributes.position.needsUpdate = true; outline.current.setDrawRange(0, Math.floor((0.25 + Math.min(0.75, (cycle%1)*3))* (COUNT+1))) }
+    if (sheet.current) {
+      const pos = sheet.current.geometry.attributes.position
+      for (let i=0;i<pos.count;i++) pos.setZ(i, Math.sin(pos.getX(i)*2 + t)*0.10 + Math.cos(pos.getY(i)*2 + t)*0.07)
+      pos.needsUpdate = true
+      sheet.current.geometry.computeVertexNormals()
+    }
+    stitches.current?.children.forEach((child, i) => child.position.copy(strands[i].getPoint((t*0.24+i/12)%1)))
+    if (label.current) label.current.textContent = ["01 / CARDIAC", "02 / PULMONARY", "03 / NEURAL"][k > 0.5 ? (kind+1)%3 : kind]
+    if (Math.floor(t * 4) !== lastTelemetry.current) {
+      lastTelemetry.current = Math.floor(t * 4)
+      onTelemetry({ shape: ["CARDIAC", "PULMONARY", "NEURAL"][k > 0.5 ? (kind+1)%3 : kind], progress: Math.floor((cycle % 1)*100), phase: cycle % 1 < 0.25 ? "DRAWING" : cycle % 1 < 0.5 ? "HOLDING" : "TRANSFORMING" })
+    }
+    if (wave.current) {
+      for (let i = 0; i < 240; i++) {
+        for (let end = 0; end < 2; end++) {
+          const x = (i + end) / 240 * 8 - 2.5
+          const pulse = Math.sin(x * 5 - t * 4) * Math.pow(Math.max(0, Math.cos(x * 2 - t * 2)), 8)
+          wave.current.attributes.position.setXYZ(i * 2 + end, x, -1.9 + pulse * 0.3, 0.2 + Math.sin(x - t * 0.4) * 0.3)
+        }
+      }
+      wave.current.attributes.position.needsUpdate = true
+    }
+    if (particles.current) particles.current.rotation.z = t * 0.006
   })
-
-  void panel
-  void setPanel
-  return (
-    <>
-      <ambientLight intensity={dark ? 0.3 : 0.6} />
-      <directionalLight position={[5, 6, 5]} intensity={dark ? 0.3 : 0.6} color="#ffd9b0" />
-      <Planet dark={dark} weaveT={1} />
-      <BlueprintSchematic dark={dark} origin={origin} />
-      <Threads dark={dark} origin={origin} />
-      {MARKERS.map((m, i) => (
-        <Html key={i} position={m.pos} center distanceFactor={11} style={{ pointerEvents: "none" }}>
-          <span className="scene-tag" style={{ color: dark ? undefined : "#3a3c40" }}>{m.label}</span>
-        </Html>
-      ))}
-      <Sparkles count={90} scale={[12, 7, 10]} size={2} speed={0.2} color="#f5a45c" opacity={dark ? 0.45 : 0.28} />
-      <EffectComposer>
-        <Bloom intensity={dark ? 0.9 : 0.3} luminanceThreshold={dark ? 0.22 : 0.55} luminanceSmoothing={0.3} mipmapBlur />
-        <Vignette eskil={false} offset={0.2} darkness={dark ? 0.8 : 0.35} />
-      </EffectComposer>
-    </>
-  )
+  return <>
+    <ambientLight intensity={dark ? 0.8 : 1.5} />
+    <pointLight position={[-2, 4, 5]} intensity={26} color="#7dd8f0" />
+    <pointLight position={[4, -2, 2]} intensity={10} color="#d9f6ff" />
+    <group ref={globe} onPointerOver={() => setHovered(true)} onPointerOut={() => setHovered(false)} onClick={e => { e.stopPropagation(); onFocus("planet") }}>
+      <mesh><sphereGeometry args={[1.28, 64, 48]} /><meshStandardMaterial color={dark ? "#071b28" : "#b8dce6"} metalness={0.6} roughness={0.38} /></mesh>
+      <mesh><sphereGeometry args={[1.30, 32, 20]} /><meshBasicMaterial color={color} wireframe transparent opacity={0.14} /></mesh>
+      <mesh><sphereGeometry args={[1.39, 48, 32]} /><meshBasicMaterial color={color} transparent opacity={0.045} side={THREE.BackSide} /></mesh>
+      <group ref={arcs}>{Array.from({length: 10}, (_,i) => <mesh key={i} rotation={[i*0.34, i*0.73, i*0.12]}><torusGeometry args={[1.34+i*0.013, 0.008, 6, 180]} /><meshBasicMaterial color={color} transparent opacity={0.7} /></mesh>)}</group>
+    </group>
+    <group position={[1.25, 2.35, -0.8]} onPointerOver={() => setHovered(true)} onPointerOut={() => setHovered(false)} onClick={e => { e.stopPropagation(); onFocus("planet") }}>
+      <mesh><torusGeometry args={[0.48, 0.025, 12, 80]} /><meshStandardMaterial color={color} metalness={0.8} roughness={0.24} /></mesh>
+      <mesh><circleGeometry args={[0.46, 64]} /><meshPhysicalMaterial color={dark ? "#163342" : "#deeff6"} transparent opacity={0.32} roughness={0.15} side={THREE.DoubleSide} /></mesh>
+      {Array.from({ length:24 }, (_,i) => <mesh key={i} position={[Math.sin(i*Math.PI/12)*0.4,Math.cos(i*Math.PI/12)*0.4,0.035]} rotation={[0,0,-i*Math.PI/12]}><boxGeometry args={[0.009,i%3 === 0 ? 0.08 : 0.035,0.01]} /><meshBasicMaterial color={color} /></mesh>)}
+      <group ref={needle}><mesh position={[0,0.15,0.06]}><boxGeometry args={[0.014,0.32,0.018]} /><meshBasicMaterial color={color} /></mesh></group>
+      <mesh position={[0,0,0.07]}><sphereGeometry args={[0.035,12,12]} /><meshBasicMaterial color={color} /></mesh>
+    </group>
+    <group position={origin} onPointerOver={() => setHovered(true)} onPointerOut={() => setHovered(false)} onClick={e => { e.stopPropagation(); onFocus("blueprint") }}>
+      <mesh position={[0,0,-0.08]}><planeGeometry args={[2.85,3.4]} /><meshPhysicalMaterial color={dark ? "#102b3e" : "#dceef5"} transparent opacity={0.18} roughness={0.2} metalness={0.15} side={THREE.DoubleSide} depthWrite={false} /></mesh>
+      <mesh ref={sheet}><planeGeometry args={[2.85, 3.4, 24, 24]} /><meshStandardMaterial color={dark ? "#123245" : "#c9e5ec"} wireframe transparent opacity={0.18} side={THREE.DoubleSide} /></mesh>
+      <lineLoop position={[0, 0, 0.18]} frustumCulled={false}><bufferGeometry ref={outline}><bufferAttribute attach="attributes-position" args={[vertices,3]} /></bufferGeometry><lineBasicMaterial color={color} /></lineLoop>
+      <Html position={[0, 1.95, 0]} center style={{pointerEvents:"none"}}><span className="scene-tag">AUSCULA / LIVING BLUEPRINT</span></Html>
+      <Html position={[0, -1.95, 0]} center style={{pointerEvents:"none"}}><span className="scene-tag" ref={label}>01 / CARDIAC</span></Html>
+    </group>
+    {strands.map((curve,i) => <mesh key={i}><tubeGeometry args={[curve, 64, 0.004, 4, false]} /><meshBasicMaterial color={color} transparent opacity={0.24 + (i%3)*0.12} /></mesh>)}
+    <group ref={stitches}>{strands.map((_,i) => <mesh key={i}><sphereGeometry args={[0.028,8,8]} /><meshBasicMaterial color={color} /></mesh>)}</group>
+    <group position={[0,-2.25,-1]} rotation={[-Math.PI/2,0,0]}>
+      {[2.3,3.1,4.2,5.5,7].map(r => <mesh key={r}><ringGeometry args={[r,r+0.008,120]} /><meshBasicMaterial color={color} transparent opacity={0.12} side={THREE.DoubleSide} /></mesh>)}
+    </group>
+    <lineSegments frustumCulled={false}><bufferGeometry ref={wave}><bufferAttribute attach="attributes-position" args={[waveVertices,3]} /></bufferGeometry><lineBasicMaterial color={color} transparent opacity={0.38} /></lineSegments>
+    <points ref={particles}><bufferGeometry><bufferAttribute attach="attributes-position" args={[dust,3]} /></bufferGeometry><pointsMaterial color={color} size={0.016} transparent opacity={0.4} sizeAttenuation /></points>
+  </>
 }
-
-export default function BlueprintWeaveScene() {
-  return (
-    <Canvas
-      dpr={[1, 1.75]}
-      camera={{ position: [0, 0.3, 8.4], fov: 46 }}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-      style={{ position: "absolute", inset: 0 }}
-    >
-      <BlueprintWeave />
-    </Canvas>
-  )
+export default function BlueprintWeaveScene(props: Props) {
+  const [visible, setVisible] = useState(true)
+  useEffect(() => {
+    const sync = () => setVisible(!document.hidden)
+    document.addEventListener("visibilitychange", sync)
+    return () => document.removeEventListener("visibilitychange", sync)
+  }, [])
+  return <Canvas frameloop={visible ? "always" : "never"} dpr={[1,1.75]} camera={{position:[-1.5,0.1,9.4], fov:46}} gl={{antialias:true,alpha:true,powerPreference:"high-performance"}}><Room {...props} /></Canvas>
 }

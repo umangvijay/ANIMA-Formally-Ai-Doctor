@@ -1487,83 +1487,7 @@ footer.site {
 .scene-tag.warn { color: var(--amber-ink); border-color: color-mix(in srgb, var(--amber) 45%, transparent); }
 
 
-/* ========================================================================
-   DEEP GARDEN — the single merged identity: Deep Scan's clinical bone
-   structure carrying Vitalis Garden's bioluminescent life. Teal is the
-   signal color; amber is reserved for flags. Day variant: mint paper.
-   ======================================================================== */
-[data-theme="light"] {
-  /* ANIMA light — warm bone paper, the body in daylight */
-  --paper: #f7f0e6;
-  --paper-2: #efe4d4;
-  --card: #fffaf2;
-  --card-glass: rgba(255, 250, 242, 0.8);
-  --ink: #221408;
-  --ink-soft: #6b4f38;
-  --ink-faint: #94765c;
-  --pine: #b06f26;
-  --pine-deep: #8f5316;
-  --pine-tint: rgba(176, 111, 38, 0.1);
-  --amber: #c77e32;
-  --amber-ink: #8f5316;
-  --amber-soft: rgba(199, 126, 50, 0.13);
-  --clay: #bc4f31;
-  --clay-soft: rgba(188, 79, 49, 0.12);
-  --sage: #a0743c;
-  --sage-soft: rgba(160, 116, 60, 0.12);
-  --hairline: #e2d2bc;
-  --hairline-strong: #cdb595;
-  --grain: rgba(80, 50, 20, 0.045);
-  --shadow: 0 1px 2px rgba(60, 35, 15, 0.07), 0 10px 30px -14px rgba(60, 35, 15, 0.2);
-  --shadow-lg: 0 2px 4px rgba(60, 35, 15, 0.08), 0 24px 60px -24px rgba(60, 35, 15, 0.3);
-  --glass-bg: rgba(255, 250, 242, 0.6);
-  --glass-bg-strong: rgba(255, 250, 242, 0.88);
-  --glass-border: rgba(34, 20, 8, 0.15);
-  --glass-shadow: 0 18px 50px -18px rgba(60, 35, 15, 0.3);
-  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.75);
-  --spot-hi: rgba(176, 111, 38, 0.08);
-  --on-pine: #fff7ec;
-  --code-bg: #221408;
-  --code-ink: #ecd9c8;
-  --scanline: transparent;
-}
-[data-theme="dark"] {
-  /* ANIMA night — warm dark, lifted for readability */
-  --paper: #120a07;
-  --paper-2: #1a0f0b;
-  --card: #22130d;
-  --card-glass: rgba(38, 21, 14, 0.66);
-  --ink: #f9efe4;
-  --ink-soft: #d8bda8;
-  --ink-faint: #b08e74;
-  --pine: #f5a45c;
-  --pine-deep: #e08a3e;
-  --pine-tint: rgba(245, 164, 92, 0.12);
-  --amber: #f5a45c;
-  --amber-ink: #f8bd85;
-  --amber-soft: rgba(245, 164, 92, 0.15);
-  --clay: #ef7a58;
-  --clay-soft: rgba(239, 122, 88, 0.16);
-  --sage: #ddb078;
-  --sage-soft: rgba(221, 176, 120, 0.14);
-  --hairline: #33201a;
-  --hairline-strong: #4a2d22;
-  --grain: rgba(245, 200, 150, 0.04);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.45), 0 24px 60px -24px rgba(0, 0, 0, 0.75);
-  --glass-bg: rgba(40, 22, 14, 0.68);
-  --glass-bg-strong: rgba(40, 22, 14, 0.9);
-  --glass-border: rgba(245, 164, 92, 0.2);
-  --glass-shadow: 0 22px 60px -20px rgba(0, 0, 0, 0.7);
-  --glass-inner: inset 0 1px 0 rgba(245, 180, 120, 0.12);
-  --spot-hi: rgba(245, 164, 92, 0.14);
-  --on-pine: #1a0d05;
-  --code-bg: #1a0f0b;
-  --code-ink: #ecd9c8;
-  --scanline: rgba(245, 164, 92, 0.02);
-}
 
-/* ---- scroll hint at the hero's foot ---- */
 .scroll-hint {
   position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
   z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px;
@@ -1848,8 +1772,8 @@ footer.site {
 }
 
 
-/* ======================= 27 ANIMA LANDING ======================= */
-.anima-wordmark {
+/* ======================= 27 ROOM DOCK ======================= */
+.auscula-wordmark {
   font-size: clamp(3rem, 6vw, 4.6rem) !important;
   letter-spacing: -0.02em;
   margin: 0 0 10px !important;

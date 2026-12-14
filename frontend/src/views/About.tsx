@@ -4,12 +4,12 @@ import { Logo } from "../components/ui"
 import { renderMarkdown } from "../lib/md"
 
 export default function About() {
-  const [body, setBody] = useState("")
+  const [body, setBody] = useState("## A clearer conversation about your health\nAuscula brings symptom conversations, report explanations, and cited evidence into one workspace. It is designed to help you prepare better questions for a qualified clinician, not replace professional care.")
 
   useEffect(() => {
     fetch("/api/content/about")
-      .then((r) => r.json())
-      .then((d) => setBody(d.body_md || ""))
+      .then((r) => { if (!r.ok) throw new Error("Content unavailable"); return r.json() })
+      .then((d) => d.body_md && setBody(d.body_md))
       .catch(() => {})
   }, [])
 
@@ -22,10 +22,10 @@ export default function About() {
           <div className="split mt-3">
             <div className="md" dangerouslySetInnerHTML={{ __html: renderMarkdown(body, { stripFirstH1: true }) }} />
             <div>
-              <div className="card" style={{ background: "var(--pine)", color: "var(--paper)", border: "none" }}>
-                <Logo size={44} light />
-                <h3 style={{ color: "var(--paper)" }} className="mt-1">The name</h3>
-                <p style={{ color: "rgba(246,241,231,0.85)", fontSize: "0.95rem" }}>
+              <div className="card identity-card">
+                <Logo size={44} />
+                <h3 style={{ color: "var(--ink)" }} className="mt-1">The name</h3>
+                <p style={{ color: "var(--ink-soft)", fontSize: "0.95rem" }}>
                   <b>Auscula</b> — from Latin <i>auscultare</i>, "to listen": the root of
                   auscultation, how clinicians hear the body's signals.<br />
                   <b>Vedastra</b> — Sanskrit <i>veda</i> (knowledge) + <i>astra</i> (instrument, star).<br /><br />

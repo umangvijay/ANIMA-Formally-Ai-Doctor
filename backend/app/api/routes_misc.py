@@ -205,16 +205,42 @@ def system_status():
     }
 
 
+@system_router.get("/agents")
+def agent_status(request: Request):
+    """Process-local liveness, not a claim that providers or tasks succeeded."""
+    from app.core.config import get_settings
+    from app.services.learning.self_heal import health_snapshot
+
+    s = get_settings()
+    workers = getattr(request.app.state, "background_workers", {})
+    rows = []
+    for name, label in (("monitor", "Self-healing monitor"), ("evolver", "Knowledge evolver"), ("scheduler", "Automation scheduler")):
+        worker = workers.get(name)
+        state = "disabled" if not s.run_background_loops else "running" if worker and worker.is_alive() else "stopped"
+        rows.append({"id": name, "label": label, "state": state})
+    return {
+        "scope": "this API process",
+        "workers": rows,
+        "last_monitor_check": health_snapshot()["ts"],
+        "request_agents": [
+            {"id": "reasoning", "state": "on_demand", "detail": "Runs during symptom requests; local fallback when no LLM is available."},
+            {"id": "verifier", "state": "disabled" if s.verifier_agent == "off" else "on_demand", "detail": "Runs only when enabled and a cloud provider is available."},
+        ],
+    }
+
+
 @system_router.get("/health")
 def system_health(db: Session = Depends(get_db)):
-    from app.services.learning.self_heal import check_and_repair
+    from app.services.learning.self_heal import health_snapshot
 
     events = db.query(HealthEvent).order_by(HealthEvent.created_at.desc()).limit(30).all()
-    report = check_and_repair()
+    report = health_snapshot()
     return {
         "checks": report["checks"],
         "healthy": report["healthy"],
-        "repaired_now": report.get("repaired", []),
+        "repaired_now": [],
+        "last_checked": report["ts"],
+        "last_repairs": report.get("repaired", []),
         "events": [
             {
                 "component": e.component, "level": e.level, "event": e.event,

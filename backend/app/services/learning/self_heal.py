@@ -13,8 +13,10 @@ surfaced on the Status page and /api/system/health.
 """
 from __future__ import annotations
 
-import shutil
+import copy
 import threading
+import shutil
+from app.services.learning.worker import BackgroundWorker
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,6 +26,16 @@ from app.core.logging import logger
 from app.db.database import init_db, session_scope
 from app.db.models import HealthEvent, KnowledgeChunk
 from app.services.rag import store
+
+
+_snapshot_lock = threading.Lock()
+_last_report: dict | None = None
+
+
+def health_snapshot() -> dict:
+    """Read the last completed check without writes, pruning, or repairs."""
+    with _snapshot_lock:
+        return copy.deepcopy(_last_report) if _last_report is not None else {"ts": None, "checks": {}, "healthy": None, "repaired": []}
 
 
 def _log(component: str, level: str, event: str, detail: str = "", auto_repaired: bool = False, resolved: bool = True):
@@ -63,6 +75,7 @@ def check_and_repair() -> dict:
         drift = abs(vector_count - mirrored)
         if vector_count == 0 and mirrored > 0:
             n = _rebuild_index_from_mirror()
+            report["checks"]["vector_index"] = "repaired"
             report["repaired"].append(f"vector store rebuilt from mirror ({n} docs)")
             _log("index", "warning", "vector store rebuilt from mirror", f"{n} docs", auto_repaired=True)
         elif drift > max(20, 0.15 * max(1, mirrored)):
@@ -119,6 +132,9 @@ def check_and_repair() -> dict:
     report["healthy"] = all(
         not str(v).startswith("fail") for v in report["checks"].values() if isinstance(v, str)
     )
+    global _last_report
+    with _snapshot_lock:
+        _last_report = copy.deepcopy(report)
     return report
 
 
@@ -167,18 +183,19 @@ def _prune_uploads(keep: int = 200) -> None:
             pass
 
 
-class MonitorThread(threading.Thread):
+class MonitorThread(BackgroundWorker):
     daemon = True
 
     def run(self) -> None:
         interval = get_settings().heal_interval_seconds
-        time.sleep(15)
-        while True:
+        if self.stopping.wait(15):
+            return
+        while not self.stopping.is_set():
             try:
                 check_and_repair()
             except Exception:
                 logger.exception("self-heal cycle failed")
-            time.sleep(interval)
+            self.stopping.wait(max(1, interval))
 
 
 def bootstrap_event() -> None:
