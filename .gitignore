@@ -21,3 +21,16 @@ kaggle_datasets/
 # OS / editor noise
 .DS_Store
 *.log
+
+# Additional original AI Doctor ignore rules
+.env.*
+!.env.example
+.streamlit/secrets.toml
+users_db/
+*.sqlite*
+*.db
+
+# Generated frontend build artifacts
+.next/
+.next-dev/
+*.tsbuildinfo
