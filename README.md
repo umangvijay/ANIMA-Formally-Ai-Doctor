@@ -4,7 +4,7 @@
 > body's signals. **Vedastra** — Sanskrit *veda* (knowledge) + *astra* (instrument, star): the
 > knowledge-instrument, drawn as a 3D knowledge cosmos. Formerly "AI Doctor", then "Vitalens".
 >
-> Built by **Umang Vijay** — [godumang35@gmail.com](mailto:godumang35@gmail.com) · [LinkedIn](https://www.linkedin.com/in/umangvijay/) · [GitHub](https://github.com/umangvijay)
+> Built by **Umang Vijay** — [LinkedIn](https://www.linkedin.com/in/umangvijay/) · [GitHub](https://github.com/umangvijay)
 
 Auscula is a medical **information** system: describe what you feel or upload any health report, and get a
 structured, cited, safety-screened explanation — powered by a three-tier AI stack that keeps working when
@@ -331,3 +331,7 @@ Ai Doctor/
 Auscula is for **informational purposes only** and is not a substitute for professional medical advice,
 diagnosis, or treatment. Always consult a qualified healthcare provider. In an emergency, contact your local
 emergency services immediately.
+
+## License
+
+The [MIT License](LICENSE) covers Umang Vijay’s original code and accompanying documentation. Third-party code, models, datasets, trademarks and other assets retain their respective terms.
