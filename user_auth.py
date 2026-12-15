@@ -54,6 +54,8 @@ class UserAuthSystem:
     
     def create_user(self, username: str, password: str, email: str, full_name: str = "") -> Dict:
         """Create new user account"""
+        if not isinstance(username, str) or not username.strip():
+            return {"success": False, "message": "Username is required"}
         if username in self.users:
             return {"success": False, "message": "Username already exists"}
         
@@ -110,13 +112,19 @@ class UserAuthSystem:
             return None
         
         session = self.sessions[session_token]
-        if datetime.fromisoformat(session["expires"]) < datetime.now():
-            # Session expired
+        try:
+            expires = datetime.fromisoformat(session["expires"])
+            username = session["username"]
+            valid = (expires > datetime.now(expires.tzinfo)
+                     and isinstance(username, str) and username in self.users)
+        except (ValueError, TypeError, KeyError):
+            valid = False
+        if not valid:
+            # Invalidate only this expired, malformed or orphaned session.
             del self.sessions[session_token]
             self.save_sessions()
             return None
         
-        username = session["username"]
         return {
             "username": username,
             "email": self.users[username]["email"],
