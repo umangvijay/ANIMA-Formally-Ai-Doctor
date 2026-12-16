@@ -1,15 +1,16 @@
-# Auscula — Hear what your body is saying
+# ANIMA · Auscula
 
-> **Auscula** — from Latin *auscultare*, "to listen": the root of *auscultation*, how clinicians hear the
-> body's signals. **Vedastra** — Sanskrit *veda* (knowledge) + *astra* (instrument, star): the
-> knowledge-instrument, drawn as a 3D knowledge cosmos. Formerly "AI Doctor", then "Vitalens".
->
-> Built by **Umang Vijay** — [LinkedIn](https://www.linkedin.com/in/umangvijay/) · [GitHub](https://github.com/umangvijay)
+Auscula is the health information prototype in the ANIMA repository. Its React interface connects to a FastAPI service for report processing, retrieval and chat. The application is for educational exploration using synthetic data. It does not provide a diagnosis or replace professional care.
 
-Auscula is a medical **information** system: describe what you feel or upload any health report, and get a
-structured, cited, safety-screened explanation — powered by a three-tier AI stack that keeps working when
-cloud providers don't. It is **not a medical device and does not diagnose**; it explains and tells you when
-to see a professional.
+[Try the synthetic report](https://umangvijay.github.io/ml-Projects/showcase/ai-doctor/) · [Architecture](#architecture) · [Local setup](#quickstart) · [Medical disclaimer](#medical-disclaimer)
+
+## Start with a sample report
+
+The browser preview compares four invented markers with example ranges. Look at markers B and C to see how the interface distinguishes a value above a range from one below it. The preview accepts no files and runs independently of the application backend.
+
+For the full experience, start the API and web client in separate terminals. The [chat flow](#how-a-chat-question-flows) explains how the backend retrieves context and returns a response.
+
+Built by **Umang Vijay** · [LinkedIn](https://www.linkedin.com/in/umangvijay/) · [GitHub](https://github.com/umangvijay)
 
 ### Theme packs (3D)
 
@@ -32,10 +33,9 @@ code-split so three.js (~267 KB gzip) only loads when a scene can actually run.
 
 ---
 
-## Production-grade vs enterprise-grade — the honest version
+## Implementation and deployment considerations
 
-**This app is production-grade.** That means the engineering you need to run a real service for real users is
-built in and verified by tests:
+The table summarizes the project’s intended controls. Review the actual configuration and deployment requirements before using the application outside a local demonstration.
 
 | Concern | What Auscula does |
 |---|---|
@@ -47,7 +47,7 @@ built in and verified by tests:
 | Ops | Health checks, Alembic migrations, Docker images, background loops with a single-instance flag, DB backup CLI |
 | Safety | Input guardrails (refusal + injection defense), output guardrails (redaction), fixed crisis protocol for emergencies |
 
-**It is not enterprise-grade — and doesn't pretend to be.** Enterprises additionally need:
+### Additional deployment requirements
 
 - **SSO / SAML / OIDC** and org-level identity management (Auscula has per-user accounts only)
 - **Multi-region HA** with replicated Postgres, managed Redis and failover (the code is SQLAlchemy-portable via `DB_URL`, but a HA topology is yours to build)
@@ -205,7 +205,7 @@ python3.11 -m venv .venv
 .venv/bin/pip install -r backend/requirements.txt
 
 # 2 — configure keys (optional; the app boots with zero keys on Tier 3)
-cp .env.example .env
+test -f .env || cp .env.example .env
 #    GEMINI_API_KEY=…      → Tier 1
 #    HF_TOKEN=…            → Tier 2 fallback + API embeddings
 #    OPEN_FDA_API_KEY=…    → live drug evidence at every tier
@@ -219,7 +219,8 @@ cd backend && ../.venv/bin/python -m app.cli index build --full
 # 4 — run the API  (from backend/)
 ../.venv/bin/python -m app.cli serve               # → http://localhost:8000 (docs: /api/docs)
 
-# 5 — run the web app (from frontend/)
+# 5 — in a second terminal, start at the repository root
+cd frontend
 npm install && npm run dev                          # → http://localhost:5173
 ```
 
